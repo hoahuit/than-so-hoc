@@ -13,6 +13,7 @@ export interface TarotCard {
   archetype: string;
   element: string;
   accentHex: string;
+  imageUrl?: string;
   keywordsUpright: string[];
   keywordsReversed: string[];
   upright: TarotAspectReading;

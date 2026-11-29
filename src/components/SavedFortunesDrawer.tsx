@@ -13,7 +13,7 @@ interface SavedFortunesDrawerProps {
   onClose: () => void;
   entries: SavedFortuneEntry[];
   onRemove: (uid: string) => void;
-  onSelectFortune: (fortune: OmikujiFortune) => void;
+  onSelectFortune: (fortune: OmikujiFortune, uid: string) => void;
 }
 
 export const SavedFortunesDrawer: React.FC<SavedFortunesDrawerProps> = ({
@@ -97,7 +97,7 @@ export const SavedFortunesDrawer: React.FC<SavedFortunesDrawerProps> = ({
                   <div className="flex items-center gap-1.5 shrink-0">
                     <button
                       onClick={() => {
-                        onSelectFortune(entry.fortune);
+                        onSelectFortune(entry.fortune, entry.uid);
                         onClose();
                       }}
                       title="Xem lại quẻ"

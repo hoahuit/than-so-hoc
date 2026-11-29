@@ -1,0 +1,89 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum ResultOrientation {
+  UPRIGHT
+  REVERSED
+  GENERAL
+}
+
+/// Quản lý các loại thẻ (VD: Tarot Major Arcana, Thẻ Xăm Omikuji, Bùa Omamori)
+model CardType {
+  id          Int      @id @default(autoincrement())
+  code        String   @unique @db.VarChar(64)
+  name        String   @db.VarChar(150)
+  description String?  @db.Text
+  isActive    Boolean  @default(true) @map("is_active")
+  sortOrder   Int      @default(0) @map("sort_order")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  cards Card[]
+
+  @@index([isActive, sortOrder])
+  @@map("card_types")
+}
+
+/// Quản lý các thẻ (lá bài Tarot, quẻ xăm Omikuji, mẫu bùa...)
+model Card {
+  id          Int      @id @default(autoincrement())
+  cardTypeId  Int      @map("card_type_id")
+  code        String   @unique @db.VarChar(64)
+  number      Int?
+  numeral     String?  @db.VarChar(24)
+  nameEn      String?  @map("name_en") @db.VarChar(150)
+  nameVi      String   @map("name_vi") @db.VarChar(180)
+  archetype   String?  @db.VarChar(255)
+  element     String?  @db.VarChar(80)
+  imageUrl    String?  @map("image_url") @db.VarChar(500)
+  accentColor String?  @map("accent_color") @db.VarChar(32)
+  rank        String?  @db.VarChar(60)
+  kanjiRank   String?  @map("kanji_rank") @db.VarChar(20)
+  isActive    Boolean  @default(true) @map("is_active")
+  sortOrder   Int      @default(0) @map("sort_order")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  cardType CardType     @relation(fields: [cardTypeId], references: [id], onDelete: Restrict)
+  results  CardResult[]
+
+  @@index([cardTypeId, isActive, sortOrder])
+  @@map("cards")
+}
+
+/// Quản lý kết quả / luận giải của từng thẻ (hỗ trợ Xuôi/Ngược & theo từng gói ý nguyện)
+model CardResult {
+  id            Int               @id @default(autoincrement())
+  cardId        Int               @map("card_id")
+  orientation   ResultOrientation @default(UPRIGHT)
+  planCode      String            @default("general") @map("plan_code") @db.VarChar(50)
+  title         String?           @db.VarChar(200)
+  summary       String?           @db.Text
+  keywords      String[]          @default([])
+  mirrorMood    String            @map("mirror_mood") @db.Text
+  careerInsight String            @map("career_insight") @db.Text
+  loveInsight   String            @map("love_insight") @db.Text
+  wealthInsight String?           @map("wealth_insight") @db.Text
+  healthInsight String?           @map("health_insight") @db.Text
+  closingAdvice String            @map("closing_advice") @db.Text
+  poem          String[]          @default([])
+  scores         Json?
+  deepUnlock     Json?             @map("deep_unlock")
+  lockedSections String[]          @default(["career", "love", "advice", "deep"]) @map("locked_sections")
+  isFreePreview  Boolean           @default(true) @map("is_free_preview")
+  isActive      Boolean           @default(true) @map("is_active")
+  createdAt     DateTime          @default(now()) @map("created_at")
+  updatedAt     DateTime          @updatedAt @map("updated_at")
+
+  card Card @relation(fields: [cardId], references: [id], onDelete: Cascade)
+
+  @@unique([cardId, orientation, planCode])
+  @@index([cardId, orientation, planCode])
+  @@map("card_results")
+}

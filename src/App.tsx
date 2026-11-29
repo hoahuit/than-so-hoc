@@ -10,13 +10,11 @@ import { JapaneseBackdropDecor } from './components/JapaneseBackdropDecor';
 import { type SavedFortuneEntry } from './components/SavedFortunesDrawer';
 import { FloatingBottomNav } from './components/FloatingBottomNav';
 import { SealedFortuneIntro } from './components/SealedFortuneIntro';
-import { OMIKUJI_DATABASE, getRandomFortune, type OmikujiFortune, type PlanType } from './data/omikujiData';
+import { type OmikujiFortune, type PlanType } from './data/omikujiData';
 import type { DrawnTarotCard } from './data/tarotData';
+import { drawOmikujiFortuneFromApi } from './services/cardApi';
 import { shrineAudio } from './utils/sound';
 
-const OmikujiShakeModal = lazy(() =>
-  import('./components/OmikujiShakeModal').then((m) => ({ default: m.OmikujiShakeModal }))
-);
 const TarotOmikujiDeck = lazy(() =>
   import('./components/TarotOmikujiDeck').then((m) => ({ default: m.TarotOmikujiDeck }))
 );
@@ -40,22 +38,25 @@ const FortuneResultModal = lazy(() =>
 );
 
 const STORAGE_KEY = 'kami_no_su_saved_fortunes_v1';
-const UNLOCK_STORAGE_KEY = 'kami_no_su_unlocked_v1';
+const UNLOCKED_DRAWS_STORAGE_KEY = 'kami_no_su_unlocked_draws_v1';
 const INTRO_SESSION_KEY = 'kami_no_su_intro_seen_v1';
 
 export function App() {
   const [selectedPlan, setSelectedPlan] = useState<PlanType>('love');
-  const [currentFortune, setCurrentFortune] = useState<OmikujiFortune>(OMIKUJI_DATABASE[0]);
+  const [currentFortune, setCurrentFortune] = useState<OmikujiFortune | null>(null);
+  const [currentDrawKey, setCurrentDrawKey] = useState<string>('');
   const [drawnTarotCards, setDrawnTarotCards] = useState<DrawnTarotCard[]>([]);
   const [flipVersion, setFlipVersion] = useState<number>(0);
 
-  const [isShakeModalOpen, setIsShakeModalOpen] = useState<boolean>(false);
+  const [heroDrawTrigger, setHeroDrawTrigger] = useState<number>(0);
   const [isFortuneModalOpen, setIsFortuneModalOpen] = useState<boolean>(false);
   const [isNumerologyOpen, setIsNumerologyOpen] = useState<boolean>(false);
   const [isSavedOpen, setIsSavedOpen] = useState<boolean>(false);
   const [isGiftModalOpen, setIsGiftModalOpen] = useState<boolean>(false);
   const [isUnlockModalOpen, setIsUnlockModalOpen] = useState<boolean>(false);
+  const [unlockTarget, setUnlockTarget] = useState<'fortune' | 'tarot'>('fortune');
   const [isConciergeOpen, setIsConciergeOpen] = useState<boolean>(false);
+  const [isTarotUnlocked, setIsTarotUnlocked] = useState<boolean>(false);
 
   const [showSealedIntro, setShowSealedIntro] = useState<boolean>(() => {
     try {
@@ -65,13 +66,18 @@ export function App() {
     }
   });
 
-  const [isUnlocked, setIsUnlocked] = useState<boolean>(() => {
+  const [unlockedDrawKeys, setUnlockedDrawKeys] = useState<string[]>(() => {
     try {
-      return localStorage.getItem(UNLOCK_STORAGE_KEY) === '1';
+      const raw = localStorage.getItem(UNLOCKED_DRAWS_STORAGE_KEY);
+      return raw ? JSON.parse(raw) : [];
     } catch {
-      return false;
+      return [];
     }
   });
+
+  const isCurrentFortuneUnlocked = Boolean(
+    currentDrawKey && unlockedDrawKeys.includes(currentDrawKey)
+  );
 
   const [activeMobileTab, setActiveMobileTab] = useState<'home' | 'plans' | 'numerology' | 'saved'>('home');
   const [toastMessage, setToastMessage] = useState<string | null>(null);
@@ -148,9 +154,10 @@ export function App() {
   };
 
   const handleFortuneDrawn = useCallback((fortune: OmikujiFortune) => {
+    const drawKey = `${fortune.id}-${Date.now()}`;
     setCurrentFortune(fortune);
+    setCurrentDrawKey(drawKey);
     setFlipVersion((prev) => prev + 1);
-    setIsShakeModalOpen(false);
     setIsFortuneModalOpen(true);
   }, []);
 
@@ -162,41 +169,69 @@ export function App() {
     }
   };
 
+  useEffect(() => {
+    let cancelled = false;
+    void drawOmikujiFortuneFromApi('mini')
+      .then((fortune) => {
+        if (!cancelled) {
+          setCurrentFortune((prev) => prev ?? fortune);
+          setCurrentDrawKey((prev) => prev || `${fortune.id}-init`);
+        }
+      })
+      .catch(() => {
+        // Ignore initial preload failure; user actions surface API errors cleanly
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const triggerHeroDraw = useCallback(() => {
+    scrollToElement('hero-omikuji-section');
+    setHeroDrawTrigger((prev) => prev + 1);
+  }, []);
+
   const handleUnsealIntro = useCallback(() => {
-    const todayFortune = getRandomFortune(selectedPlan);
-    setCurrentFortune(todayFortune);
-    setFlipVersion((prev) => prev + 1);
     setShowSealedIntro(false);
     markIntroSeen();
     if (shrineAudio.bgMusicPlaying) {
       setMusicOn(true);
     }
-    // Lead smoothly into Stage 2 shake ritual
-    setIsShakeModalOpen(true);
-  }, [selectedPlan]);
+    triggerHeroDraw();
+  }, [triggerHeroDraw]);
 
   const handleSkipIntro = useCallback(() => {
     setShowSealedIntro(false);
     markIntroSeen();
   }, []);
 
-  const handleOpenShakeModal = useCallback(() => {
-    setIsShakeModalOpen(true);
-  }, []);
-
   const handleConfirmUnlock = useCallback(
     (amount: number) => {
-      setIsUnlocked(true);
-      try {
-        localStorage.setItem(UNLOCK_STORAGE_KEY, '1');
-      } catch {
-        // Ignore storage errors
+      if (unlockTarget === 'tarot') {
+        setIsTarotUnlocked(true);
+        showToast(
+          `Cảm ơn bạn đã gieo duyên ${amount.toLocaleString('vi-VN')}đ! Đã mở khóa trải bài Tarot 3 lá.`
+        );
+        return;
       }
+
+      if (currentDrawKey) {
+        setUnlockedDrawKeys((prev) => {
+          const next = prev.includes(currentDrawKey) ? prev : [...prev, currentDrawKey];
+          try {
+            localStorage.setItem(UNLOCKED_DRAWS_STORAGE_KEY, JSON.stringify(next));
+          } catch {
+            // Ignore storage errors
+          }
+          return next;
+        });
+      }
+
       showToast(
-        `Cảm ơn bạn đã gieo duyên ${amount.toLocaleString('vi-VN')}đ! Đã mở khóa lời giải sâu & trải bài Tarot 3 lá.`
+        `Cảm ơn bạn đã gieo duyên ${amount.toLocaleString('vi-VN')}đ! Đã mở khóa trọn vẹn quẻ xăm hiện tại.`
       );
     },
-    [showToast]
+    [unlockTarget, currentDrawKey, showToast]
   );
 
   const isFortuneSaved = useCallback(
@@ -204,7 +239,7 @@ export function App() {
     [savedFortunes]
   );
 
-  const isCurrentSaved = isFortuneSaved(currentFortune);
+  const isCurrentSaved = currentFortune ? isFortuneSaved(currentFortune) : false;
 
   const handleSaveFortune = (fortune: OmikujiFortune) => {
     if (isFortuneSaved(fortune)) {
@@ -214,7 +249,7 @@ export function App() {
 
     shrineAudio.playShrineBell();
     const newEntry: SavedFortuneEntry = {
-      uid: `${fortune.id}-${Date.now()}`,
+      uid: currentDrawKey || `${fortune.id}-${Date.now()}`,
       savedAt: new Date().toLocaleTimeString('vi-VN', {
         hour: '2-digit',
         minute: '2-digit',
@@ -275,7 +310,10 @@ export function App() {
         onOpenSaved={() => setIsSavedOpen(true)}
         onScrollToOmikuji={() => scrollToElement('hero-omikuji-section')}
         onOpenTarotDraw={() => scrollToElement('tarot-section')}
-        onOpenFortuneModal={() => setIsFortuneModalOpen(true)}
+        onOpenFortuneModal={() => {
+          setFlipVersion((prev) => prev + 1);
+          setIsFortuneModalOpen(true);
+        }}
         savedCount={savedFortunes.length}
         musicOn={musicOn}
         onToggleMusic={handleToggleMusic}
@@ -285,9 +323,13 @@ export function App() {
       <div id="hero-omikuji-section">
         <HeroOmikujiSection
           selectedPlan={selectedPlan}
+          drawTrigger={heroDrawTrigger}
           onSelectPlan={setSelectedPlan}
           onFortuneDrawn={handleFortuneDrawn}
-          onOpenFortuneModal={() => setIsFortuneModalOpen(true)}
+          onOpenFortuneModal={() => {
+          setFlipVersion((prev) => prev + 1);
+          setIsFortuneModalOpen(true);
+        }}
         />
       </div>
 
@@ -303,10 +345,13 @@ export function App() {
           <div className="lg:col-span-6 flex flex-col justify-center">
             <PlansCarousel
               selectedPlan={selectedPlan}
-              isUnlocked={isUnlocked}
+              isUnlocked={isCurrentFortuneUnlocked}
               onSelectPlan={setSelectedPlan}
               onScrollToDraw={() => scrollToElement('hero-omikuji-section')}
-              onOpenUnlock={() => setIsUnlockModalOpen(true)}
+              onOpenUnlock={() => {
+                setUnlockTarget('fortune');
+                setIsUnlockModalOpen(true);
+              }}
             />
           </div>
 
@@ -322,8 +367,11 @@ export function App() {
       <div id="tarot-section" className="relative z-20 w-full pb-24 md:pb-0">
         <Suspense fallback={null}>
           <TarotOmikujiDeck
-            isUnlocked={isUnlocked}
-            onUnlockClick={() => setIsUnlockModalOpen(true)}
+            isUnlocked={isTarotUnlocked}
+            onUnlockClick={() => {
+              setUnlockTarget('tarot');
+              setIsUnlockModalOpen(true);
+            }}
             onCardsDrawn={(cards) => setDrawnTarotCards(cards)}
             onConsult1on1={(cards) => {
               setDrawnTarotCards(cards);
@@ -358,7 +406,7 @@ export function App() {
           scrollToElement('plans-section');
         }}
         onQuickDraw={() => {
-          handleOpenShakeModal();
+          triggerHeroDraw();
         }}
         onNumerology={() => {
           setActiveMobileTab('numerology');
@@ -373,16 +421,6 @@ export function App() {
 
       {/* Lazy-Loaded Modals & Drawers */}
       <Suspense fallback={null}>
-        <OmikujiShakeModal
-          isOpen={isShakeModalOpen}
-          selectedPlan={selectedPlan}
-          isFortuneSaved={isFortuneSaved}
-          onClose={() => setIsShakeModalOpen(false)}
-          onFortuneRevealed={handleFortuneDrawn}
-          onSaveFortune={handleSaveFortune}
-          onShareFortune={handleShareFortune}
-        />
-
         <NumerologyCalculatorModal
           isOpen={isNumerologyOpen}
           onClose={() => setIsNumerologyOpen(false)}
@@ -393,38 +431,48 @@ export function App() {
           onClose={() => setIsSavedOpen(false)}
           entries={savedFortunes}
           onRemove={handleRemoveSaved}
-          onSelectFortune={(fortune) => {
+          onSelectFortune={(fortune, uid) => {
             setCurrentFortune(fortune);
+            setCurrentDrawKey(uid);
             setFlipVersion((prev) => prev + 1);
             setIsFortuneModalOpen(true);
           }}
         />
 
-        <FortuneResultModal
-          isOpen={isFortuneModalOpen}
-          fortune={currentFortune}
-          plan={selectedPlan}
-          isSaved={isCurrentSaved}
-          isUnlocked={isUnlocked}
-          flipVersion={flipVersion}
-          onClose={() => setIsFortuneModalOpen(false)}
-          onSave={handleSaveFortune}
-          onShare={handleShareFortune}
-          onRedraw={() => handleOpenShakeModal()}
-          onOpenGift={() => setIsGiftModalOpen(true)}
-          onOpenUnlock={() => setIsUnlockModalOpen(true)}
-          onConsult1on1={() => setIsConciergeOpen(true)}
-        />
+        {currentFortune && (
+          <FortuneResultModal
+            isOpen={isFortuneModalOpen}
+            fortune={currentFortune}
+            plan={selectedPlan}
+            isSaved={isCurrentSaved}
+            isUnlocked={isCurrentFortuneUnlocked}
+            flipVersion={flipVersion}
+            onClose={() => setIsFortuneModalOpen(false)}
+            onSave={handleSaveFortune}
+            onShare={handleShareFortune}
+            onRedraw={() => triggerHeroDraw()}
+            onOpenGift={() => setIsGiftModalOpen(true)}
+            onOpenUnlock={() => {
+              setUnlockTarget('fortune');
+              setIsUnlockModalOpen(true);
+            }}
+            onConsult1on1={() => setIsConciergeOpen(true)}
+          />
+        )}
 
-        <OmamoriGiftModal
-          isOpen={isGiftModalOpen}
-          fortune={currentFortune}
-          onClose={() => setIsGiftModalOpen(false)}
-        />
+        {currentFortune && (
+          <OmamoriGiftModal
+            isOpen={isGiftModalOpen}
+            fortune={currentFortune}
+            onClose={() => setIsGiftModalOpen(false)}
+          />
+        )}
 
         <UnlockDonateModal
           isOpen={isUnlockModalOpen}
           selectedPlan={selectedPlan}
+          unlockTarget={unlockTarget}
+          targetFortune={currentFortune}
           onClose={() => setIsUnlockModalOpen(false)}
           onConfirmUnlock={handleConfirmUnlock}
         />

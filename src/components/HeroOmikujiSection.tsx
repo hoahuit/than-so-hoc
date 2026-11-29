@@ -1,7 +1,8 @@
-import React, { Suspense, useState, useCallback } from 'react';
+import React, { Suspense, useState, useCallback, useEffect, useRef } from 'react';
 import { Flame, FastForward } from 'lucide-react';
 import confetti from 'canvas-confetti';
-import { type OmikujiFortune, type PlanType, getRandomFortune } from '../data/omikujiData';
+import { type OmikujiFortune, type PlanType } from '../data/omikujiData';
+import { drawOmikujiFortuneFromApi } from '../services/cardApi';
 import { shrineAudio } from '../utils/sound';
 import type { CeremonyPhase } from './hero3d/SacredHeroCanvas';
 
@@ -11,6 +12,7 @@ const SacredHeroCanvas = React.lazy(() =>
 
 interface HeroOmikujiSectionProps {
   selectedPlan: PlanType;
+  drawTrigger?: number;
   onSelectPlan: (plan: PlanType) => void;
   onFortuneDrawn: (fortune: OmikujiFortune) => void;
   onOpenFortuneModal?: () => void;
@@ -29,6 +31,7 @@ const DIALOGUE_MAP: Partial<Record<CeremonyPhase, string>> = {
 
 export const HeroOmikujiSection: React.FC<HeroOmikujiSectionProps> = ({
   selectedPlan,
+  drawTrigger = 0,
   onFortuneDrawn,
   onOpenFortuneModal,
   onIntroComplete,
@@ -39,6 +42,7 @@ export const HeroOmikujiSection: React.FC<HeroOmikujiSectionProps> = ({
   const [sceneReady, setSceneReady] = useState<boolean>(false);
   const [ceremonyPhase, setCeremonyPhase] = useState<CeremonyPhase>('arrival');
   const [skipRequested, setSkipRequested] = useState<boolean>(false);
+  const lastTriggerRef = useRef<number>(drawTrigger);
 
   const isIntroComplete = ceremonyPhase === 'complete';
 
@@ -64,10 +68,19 @@ export const HeroOmikujiSection: React.FC<HeroOmikujiSectionProps> = ({
       handleSkipIntro();
     }
 
-    const fortune = getRandomFortune(selectedPlan);
-    setEjectedStick(fortune.stickNumber);
-    setLastDrawn(fortune);
+    let fortune: OmikujiFortune | null = null;
+    let apiError: string | null = null;
     setPhase('shaking');
+
+    void drawOmikujiFortuneFromApi(selectedPlan)
+      .then((apiFortune) => {
+        fortune = apiFortune;
+        setEjectedStick(apiFortune.stickNumber);
+        setLastDrawn(apiFortune);
+      })
+      .catch((err) => {
+        apiError = err instanceof Error ? err.message : 'Không kết nối được API quẻ xăm.';
+      });
 
     shrineAudio.playBoxShake();
     const shake2 = setTimeout(() => {
@@ -80,6 +93,11 @@ export const HeroOmikujiSection: React.FC<HeroOmikujiSectionProps> = ({
     }, 1100);
 
     const finishTimer = setTimeout(() => {
+      if (!fortune) {
+        setPhase('idle');
+        window.alert(apiError || 'Chưa tải được quẻ xăm từ API. Vui lòng kiểm tra backend.');
+        return;
+      }
       shrineAudio.playShrineBell();
       if (fortune.rank === 'Đại Cát') {
         confetti({
@@ -106,6 +124,16 @@ export const HeroOmikujiSection: React.FC<HeroOmikujiSectionProps> = ({
       clearTimeout(finishTimer);
     };
   }, [phase, isIntroComplete, handleSkipIntro, selectedPlan, onFortuneDrawn]);
+
+  useEffect(() => {
+    if (drawTrigger > 0 && drawTrigger !== lastTriggerRef.current) {
+      lastTriggerRef.current = drawTrigger;
+      const timer = window.setTimeout(() => {
+        handleDraw();
+      }, 60);
+      return () => window.clearTimeout(timer);
+    }
+  }, [drawTrigger, handleDraw]);
 
   const dialogueText = DIALOGUE_MAP[ceremonyPhase];
 

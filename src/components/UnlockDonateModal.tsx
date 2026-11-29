@@ -1,11 +1,13 @@
 import React, { useState } from 'react';
 import { X, Sparkles, CheckCircle2, LockOpen, QrCode, HeartHandshake } from 'lucide-react';
-import type { PlanType } from '../data/omikujiData';
+import type { OmikujiFortune, PlanType } from '../data/omikujiData';
 import { shrineAudio } from '../utils/sound';
 
 interface UnlockDonateModalProps {
   isOpen: boolean;
   selectedPlan: PlanType;
+  unlockTarget?: 'fortune' | 'tarot';
+  targetFortune?: OmikujiFortune | null;
   onClose: () => void;
   onConfirmUnlock: (amount: number) => void;
 }
@@ -51,6 +53,8 @@ const DONATE_TIERS: {
 export const UnlockDonateModal: React.FC<UnlockDonateModalProps> = ({
   isOpen,
   selectedPlan,
+  unlockTarget = 'fortune',
+  targetFortune = null,
   onClose,
   onConfirmUnlock,
 }) => {
@@ -96,10 +100,18 @@ export const UnlockDonateModal: React.FC<UnlockDonateModalProps> = ({
             <span>Chặng 3 · Gieo Duyên Mở Khóa</span>
           </span>
           <h2 className="mt-1.5 font-display text-xl sm:text-2xl font-bold text-[#3d1a15]">
-            Mở Khóa Lời Giải Sâu &amp; Trải Bài 3 Lá
+            {unlockTarget === 'tarot'
+              ? 'Mở Khóa Trải Bài Tarot 3 Lá'
+              : targetFortune
+                ? `Mở Khóa Trọn Vẹn Quẻ Số ${targetFortune.stickNumber}`
+                : 'Mở Khóa Lời Giải Sâu Quẻ Xăm'}
           </h2>
           <p className="text-xs sm:text-sm text-ink-muted mt-0.5">
-            Chỉ một khoản gieo duyên nhỏ để mở toàn bộ nút thắt 30 ngày tới và bộ trải bài Tarot 3 lá.
+            {unlockTarget === 'tarot'
+              ? 'Chỉ một khoản gieo duyên nhỏ để mở nghi thức trải bài 3 lá chuyên sâu.'
+              : targetFortune
+                ? `Chỉ áp dụng mở khóa riêng cho quẻ “${targetFortune.title}” bạn vừa rút (các lần lắc quẻ khác vẫn tách riêng).`
+                : 'Chỉ một khoản gieo duyên nhỏ để mở toàn bộ nội dung chi tiết cho quẻ xăm đang xem.'}
           </p>
         </div>
 
@@ -162,22 +174,33 @@ export const UnlockDonateModal: React.FC<UnlockDonateModalProps> = ({
           <div className="space-y-3 text-xs text-[#3d1a15]">
             <p className="font-bold text-sm text-[#8b2a18]">Quyền lợi mở khóa ngay lập tức:</p>
             <ul className="space-y-2">
+              {unlockTarget === 'tarot' ? (
+                <li className="flex items-start gap-2">
+                  <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600 mt-0.5" />
+                  <span>
+                    Mở chế độ <strong>Trải bài Tarot 3 lá</strong> (Hiện tại – Góc khuất – Hướng xoay chuyển).
+                  </span>
+                </li>
+              ) : (
+                <>
+                  <li className="flex items-start gap-2">
+                    <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600 mt-0.5" />
+                    <span>
+                      Mở khóa toàn bộ mục đang niêm phong (<strong>Công việc, Tình cảm, Lời khuyên &amp; 30 ngày tới</strong>) cho <strong>duy nhất quẻ vừa rút này</strong>.
+                    </span>
+                  </li>
+                  <li className="flex items-start gap-2">
+                    <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600 mt-0.5" />
+                    <span>
+                      Lưu quẻ đã mở khóa vào <strong>Sổ xăm</strong> để xem lại bất kỳ lúc nào.
+                    </span>
+                  </li>
+                </>
+              )}
               <li className="flex items-start gap-2">
                 <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600 mt-0.5" />
                 <span>
-                  Mở khóa phần <strong>Nguyên nhân gốc rễ &amp; Dự báo 30 ngày tới</strong> cho tất cả các quẻ.
-                </span>
-              </li>
-              <li className="flex items-start gap-2">
-                <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600 mt-0.5" />
-                <span>
-                  Mở chế độ <strong>Trải bài Tarot 3 lá</strong> (Hiện tại – Góc khuất – Hướng xoay chuyển).
-                </span>
-              </li>
-              <li className="flex items-start gap-2">
-                <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600 mt-0.5" />
-                <span>
-                  Lưu lại không giới hạn và mang theo ngữ cảnh vào phiên <strong>Hỏi Tarot 1:1</strong>.
+                  Hỗ trợ giả lập xác nhận ngay (API thanh toán Donate sẽ tích hợp ở bước sau).
                 </span>
               </li>
             </ul>
@@ -188,7 +211,11 @@ export const UnlockDonateModal: React.FC<UnlockDonateModalProps> = ({
               className="mt-2 inline-flex w-full items-center justify-center gap-2 rounded-full bg-gradient-to-r from-[#a33a24] via-[#8b2a18] to-[#6e1e12] py-3 text-xs sm:text-sm font-bold text-amber-50 shadow-temple-red transition hover:brightness-110 active:scale-[0.99]"
             >
               <LockOpen className="h-4 w-4 text-amber-200" />
-              <span>Tôi đã gieo duyên · Mở khóa ngay</span>
+              <span>
+                {unlockTarget === 'tarot'
+                  ? 'Tôi đã gieo duyên · Mở trải bài 3 lá'
+                  : 'Tôi đã gieo duyên · Mở khóa quẻ này'}
+              </span>
             </button>
           </div>
         </div>

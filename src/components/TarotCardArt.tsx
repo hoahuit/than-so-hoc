@@ -19,7 +19,8 @@ export const RiderWaiteCardFace: React.FC<{
   cardName: string;
   accentHex: string;
   isReversed?: boolean;
-}> = ({ cardId, cardName, accentHex, isReversed = false }) => {
+  imageUrl?: string;
+}> = ({ cardId, cardName, accentHex, isReversed = false, imageUrl }) => {
   const [imgError, setImgError] = useState(false);
 
   if (imgError) {
@@ -35,7 +36,7 @@ export const RiderWaiteCardFace: React.FC<{
 
   return (
     <img
-      src={getTarotImageUrl(cardId)}
+      src={imageUrl || getTarotImageUrl(cardId)}
       alt={cardName}
       loading="lazy"
       onError={() => setImgError(true)}

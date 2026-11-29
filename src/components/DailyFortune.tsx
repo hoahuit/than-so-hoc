@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import {
   Compass,
   Gem,
@@ -6,8 +6,10 @@ import {
   ChevronRight,
   Sparkles,
   ArrowRight,
+  RotateCcw,
 } from 'lucide-react';
-import { getDailyFortune, type DailyFortuneInfo } from '../data/numerologyData';
+import type { DailyFortuneInfo } from '../data/numerologyData';
+import { fetchDailyLuckyFromApi } from '../services/cardApi';
 
 interface DailyFortuneProps {
   onOpenNumerology: () => void;
@@ -22,7 +24,33 @@ const MEDALLION_PARTICLES = [
 
 export const DailyFortune: React.FC<DailyFortuneProps> = ({ onOpenNumerology }) => {
   const [selectedDate, setSelectedDate] = useState<Date>(() => new Date());
-  const fortune: DailyFortuneInfo = getDailyFortune(selectedDate);
+  const [fortune, setFortune] = useState<DailyFortuneInfo | null>(null);
+  const [loading, setLoading] = useState<boolean>(true);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+
+  const loadDailyFortune = useCallback(async (targetDate: Date) => {
+    setLoading(true);
+    setErrorMsg(null);
+    try {
+      const data = await fetchDailyLuckyFromApi(targetDate);
+      setFortune(data);
+    } catch (err) {
+      setErrorMsg(
+        err instanceof Error
+          ? err.message
+          : 'Không tải được Số May Mắn từ API.'
+      );
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      void loadDailyFortune(selectedDate);
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, [selectedDate, loadDailyFortune]);
 
   const handleNextDay = () => {
     const next = new Date(selectedDate);
@@ -40,9 +68,16 @@ export const DailyFortune: React.FC<DailyFortuneProps> = ({ onOpenNumerology }) 
     setSelectedDate(new Date());
   };
 
-  const shortDirection = fortune.direction.split('(')[0].trim();
-  const shortAmulet = fortune.amulet.split('(')[0].trim();
-  const shortElement = fortune.element.split('(')[0].trim();
+  const fallbackDateText = selectedDate.toLocaleDateString('vi-VN', {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'numeric',
+    year: 'numeric',
+  });
+
+  const shortDirection = fortune?.direction.split('(')[0].trim() ?? 'Đang tải...';
+  const shortAmulet = fortune?.amulet.split('(')[0].trim() ?? 'Đang tải...';
+  const shortElement = fortune?.element.split('(')[0].trim() ?? '...';
 
   return (
     <section
@@ -59,7 +94,6 @@ export const DailyFortune: React.FC<DailyFortuneProps> = ({ onOpenNumerology }) 
         </svg>
 
         <div className="relative flex items-center justify-center">
-          {/* Left Golden Cloud */}
           <svg viewBox="0 0 42 20" className="hidden sm:block -mr-2 h-5 w-10 text-[#e5c16c]" fill="currentColor">
             <path d="M40 16H10C5 16 2 13 2 9.5C2 6.5 4.8 4 8.5 4C10 1.8 13 0.5 16.5 1C19 1.3 21 3 22 5.2C24 4.2 26.8 4.4 28.5 6.2C32 5.8 36 8 40 16Z" fillOpacity="0.85" />
           </svg>
@@ -72,7 +106,6 @@ export const DailyFortune: React.FC<DailyFortuneProps> = ({ onOpenNumerology }) 
             <span className="ml-2 text-[10px] text-[#fde7b0]">✦</span>
           </div>
 
-          {/* Right Golden Cloud */}
           <svg viewBox="0 0 42 20" className="hidden sm:block -ml-2 h-5 w-10 -scale-x-100 text-[#e5c16c]" fill="currentColor">
             <path d="M40 16H10C5 16 2 13 2 9.5C2 6.5 4.8 4 8.5 4C10 1.8 13 0.5 16.5 1C19 1.3 21 3 22 5.2C24 4.2 26.8 4.4 28.5 6.2C32 5.8 36 8 40 16Z" fillOpacity="0.85" />
           </svg>
@@ -81,10 +114,8 @@ export const DailyFortune: React.FC<DailyFortuneProps> = ({ onOpenNumerology }) 
 
       {/* Main Ivory Washi Plaque Card */}
       <div className="relative flex-1 flex flex-col justify-between overflow-hidden rounded-3xl border border-[#dec19b] bg-gradient-to-b from-[#fffdfa] via-[#fcf7ee] to-[#f8efe1] px-5 pb-5 pt-8 sm:px-6 sm:pb-6 sm:pt-9 shadow-[0_16px_42px_-12px_rgba(105,45,25,0.22)]">
-        {/* Champagne Gold Inner Frame */}
         <div className="pointer-events-none absolute inset-2 rounded-2xl border border-[#e3c699]/85" />
 
-        {/* Japanese Mountain Landscape & Pagoda Silhouette */}
         <svg
           viewBox="0 0 420 130"
           preserveAspectRatio="none"
@@ -111,7 +142,7 @@ export const DailyFortune: React.FC<DailyFortuneProps> = ({ onOpenNumerology }) 
             onClick={handleResetToday}
             className="rounded-full border border-[#ebd7be] bg-[#faf2e6] px-3.5 py-0.5 font-semibold text-[#581016] hover:bg-[#f3e4cf] transition"
           >
-            {fortune.dateString}
+            {fortune?.dateString ?? fallbackDateText}
           </button>
           <button
             type="button"
@@ -123,73 +154,92 @@ export const DailyFortune: React.FC<DailyFortuneProps> = ({ onOpenNumerology }) 
           </button>
         </div>
 
-        {/* Center Highlight: Glowing Lucky Number Medallion + 3 Aligned Rows */}
-        <div className="relative z-10 grid grid-cols-1 items-center gap-5 sm:grid-cols-[156px_1fr]">
-          {/* Left: Ornamental Medallion with Gentle Pulse & Floating Particles */}
-          <div className="relative mx-auto flex h-36 w-36 items-center justify-center">
-            {/* Radial Golden Pulse Halo */}
-            <div className="pointer-events-none absolute inset-0 rounded-full bg-gradient-to-tr from-amber-300/45 via-yellow-200/30 to-rose-300/20 blur-xl animate-halo-pulse" />
-
-            {/* Floating Golden Sparkle Particles */}
-            {MEDALLION_PARTICLES.map((pt, i) => (
-              <span
-                key={i}
-                style={{ ...pt, animationDelay: pt.delay }}
-                className="pointer-events-none absolute h-1.5 w-1.5 rounded-full bg-[#f3d179] shadow-[0_0_8px_#fde7b0] animate-twinkle"
-              />
-            ))}
-
-            <div className="relative grid h-28 w-28 place-items-center rounded-full border-2 border-[#e5c16c] bg-gradient-to-b from-[#fff5dc] to-[#ebd29a] p-1.5 shadow-[0_12px_30px_rgba(120,25,22,0.3)]">
-              <div className="grid h-full w-full place-items-center rounded-full border border-[#fde7b0]/75 bg-gradient-to-br from-[#9e2618] via-[#751318] to-[#47090d] shadow-inner">
-                <span className="font-serif text-5xl font-black text-[#fde7b0] drop-shadow-[0_2px_10px_rgba(0,0,0,0.45)]">
-                  {fortune.luckyNumber}
-                </span>
-              </div>
-            </div>
-
-            {/* Blooming Lotus Accent */}
-            <svg viewBox="0 0 60 32" className="pointer-events-none absolute -bottom-0.5 h-8 w-14 drop-shadow-sm" fill="none">
-              <path d="M30 4C26 12 25 20 30 26C35 20 34 12 30 4Z" fill="#fbcfe8" stroke="#ec4899" strokeOpacity="0.4" />
-              <path d="M18 10C18 18 23 23 30 26C27 18 23 13 18 10Z" fill="#f9a8d4" />
-              <path d="M42 10C42 18 37 23 30 26C33 18 37 13 42 10Z" fill="#f9a8d4" />
-              <path d="M10 18C14 24 22 26 30 26C24 21 17 18 10 18Z" fill="#fce7f3" />
-              <path d="M50 18C46 24 38 26 30 26C36 21 43 18 50 18Z" fill="#fce7f3" />
-            </svg>
+        {errorMsg ? (
+          <div className="relative z-10 my-auto flex flex-col items-center justify-center gap-3 rounded-2xl border border-amber-300 bg-amber-50/90 p-5 text-center text-xs text-amber-950">
+            <p>{errorMsg}</p>
+            <button
+              type="button"
+              onClick={() => void loadDailyFortune(selectedDate)}
+              className="inline-flex items-center gap-1.5 rounded-full bg-[#781218] px-4 py-1.5 font-bold text-amber-50 hover:brightness-110"
+            >
+              <RotateCcw className="h-3.5 w-3.5" />
+              <span>Thử tải lại API</span>
+            </button>
           </div>
+        ) : (
+          <div className="relative z-10 space-y-4">
+            {/* Center Highlight: Glowing Lucky Number Medallion + 3 Crisp Rows */}
+            <div className="grid grid-cols-1 items-center gap-5 sm:grid-cols-[156px_1fr]">
+              <div className="relative mx-auto flex h-36 w-36 items-center justify-center">
+                <div className="pointer-events-none absolute inset-0 rounded-full bg-gradient-to-tr from-amber-300/45 via-yellow-200/30 to-rose-300/20 blur-xl animate-halo-pulse" />
 
-          {/* Right: 3 Crisp Rows */}
-          <dl className="divide-y divide-[#ebd9c3] text-xs sm:text-sm">
-            <div className="flex items-center justify-between gap-2 py-2.5">
-              <dt className="flex items-center gap-2 text-[#735249]">
-                <Sparkles className="h-4 w-4 text-[#b45309] shrink-0" />
-                <span>Màu cát tường:</span>
-              </dt>
-              <dd className="flex items-center gap-1.5 font-bold text-[#3d1a15] text-right">
-                <span
-                  className="inline-block h-3 w-3 rounded-full border border-[#d6b78d] shadow-sm shrink-0"
-                  style={{ backgroundColor: fortune.luckyColor.hex }}
-                />
-                <span>{fortune.luckyColor.name}</span>
-              </dd>
+                {MEDALLION_PARTICLES.map((pt, i) => (
+                  <span
+                    key={i}
+                    style={{ ...pt, animationDelay: pt.delay }}
+                    className="pointer-events-none absolute h-1.5 w-1.5 rounded-full bg-[#f3d179] shadow-[0_0_8px_#fde7b0] animate-twinkle"
+                  />
+                ))}
+
+                <div className="relative grid h-28 w-28 place-items-center rounded-full border-2 border-[#e5c16c] bg-gradient-to-b from-[#fff5dc] to-[#ebd29a] p-1.5 shadow-[0_12px_30px_rgba(120,25,22,0.3)]">
+                  <div className="grid h-full w-full place-items-center rounded-full border border-[#fde7b0]/75 bg-gradient-to-br from-[#9e2618] via-[#751318] to-[#47090d] shadow-inner">
+                    <span className="font-serif text-5xl font-black text-[#fde7b0] drop-shadow-[0_2px_10px_rgba(0,0,0,0.45)]">
+                      {loading && !fortune ? '••' : fortune?.luckyNumber}
+                    </span>
+                  </div>
+                </div>
+
+                <svg viewBox="0 0 60 32" className="pointer-events-none absolute -bottom-0.5 h-8 w-14 drop-shadow-sm" fill="none">
+                  <path d="M30 4C26 12 25 20 30 26C35 20 34 12 30 4Z" fill="#fbcfe8" stroke="#ec4899" strokeOpacity="0.4" />
+                  <path d="M18 10C18 18 23 23 30 26C27 18 23 13 18 10Z" fill="#f9a8d4" />
+                  <path d="M42 10C42 18 37 23 30 26C33 18 37 13 42 10Z" fill="#f9a8d4" />
+                  <path d="M10 18C14 24 22 26 30 26C24 21 17 18 10 18Z" fill="#fce7f3" />
+                  <path d="M50 18C46 24 38 26 30 26C36 21 43 18 50 18Z" fill="#fce7f3" />
+                </svg>
+              </div>
+
+              <dl className="divide-y divide-[#ebd9c3] text-xs sm:text-sm">
+                <div className="flex items-center justify-between gap-2 py-2.5">
+                  <dt className="flex items-center gap-2 text-[#735249]">
+                    <Sparkles className="h-4 w-4 text-[#b45309] shrink-0" />
+                    <span>Màu cát tường:</span>
+                  </dt>
+                  <dd className="flex items-center gap-1.5 font-bold text-[#3d1a15] text-right">
+                    <span
+                      className="inline-block h-3 w-3 rounded-full border border-[#d6b78d] shadow-sm shrink-0"
+                      style={{ backgroundColor: fortune?.luckyColor.hex ?? '#e5c16c' }}
+                    />
+                    <span>{fortune?.luckyColor.name ?? 'Đang tải...'}</span>
+                  </dd>
+                </div>
+
+                <div className="flex items-center justify-between gap-2 py-2.5">
+                  <dt className="flex items-center gap-2 text-[#735249]">
+                    <Compass className="h-4 w-4 text-[#b45309] shrink-0" />
+                    <span>Phương hướng tốt:</span>
+                  </dt>
+                  <dd className="font-bold text-[#3d1a15] text-right">{shortDirection}</dd>
+                </div>
+
+                <div className="flex items-center justify-between gap-2 py-2.5">
+                  <dt className="flex items-center gap-2 text-[#735249]">
+                    <Gem className="h-4 w-4 text-[#b45309] shrink-0" />
+                    <span>Vật phẩm hộ mệnh:</span>
+                  </dt>
+                  <dd className="font-bold text-[#581016] text-right">{shortAmulet}</dd>
+                </div>
+              </dl>
             </div>
 
-            <div className="flex items-center justify-between gap-2 py-2.5">
-              <dt className="flex items-center gap-2 text-[#735249]">
-                <Compass className="h-4 w-4 text-[#b45309] shrink-0" />
-                <span>Phương hướng tốt:</span>
-              </dt>
-              <dd className="font-bold text-[#3d1a15] text-right">{shortDirection}</dd>
-            </div>
-
-            <div className="flex items-center justify-between gap-2 py-2.5">
-              <dt className="flex items-center gap-2 text-[#735249]">
-                <Gem className="h-4 w-4 text-[#b45309] shrink-0" />
-                <span>Vật phẩm hộ mệnh:</span>
-              </dt>
-              <dd className="font-bold text-[#581016] text-right">{shortAmulet}</dd>
-            </div>
-          </dl>
-        </div>
+            {/* Clean Daily Advice Box */}
+            {fortune?.omikujiAdvice && (
+              <div className="rounded-2xl border border-[#e3c699]/80 bg-white/85 px-4 py-2.5 text-center text-xs leading-relaxed text-[#5c2a21] shadow-sm">
+                <span className="font-bold text-[#8b1b1a]">Thông điệp hôm nay: </span>
+                <span>{fortune.omikujiAdvice}</span>
+              </div>
+            )}
+          </div>
+        )}
 
         {/* Footer: Five-Element Pill + Numerology CTA */}
         <div className="relative z-10 mt-5 flex flex-wrap items-center justify-between gap-2.5 border-t border-[#ebd9c3] pt-3.5">

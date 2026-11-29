@@ -5,8 +5,9 @@ import { Bloom, EffectComposer } from '@react-three/postprocessing';
 import * as THREE from 'three';
 import gsap from 'gsap';
 import { ShrineEnvironment3D } from './ShrineEnvironment3D';
-import { Angel3D, type AngelPoseMode } from './Angel3D';
+import { type AngelPoseMode } from './Angel3D';
 import { ShrineAltar3D, type DrawPhase3D } from './ShrineAltar3D';
+import { HeroAnimeGoddess } from '../goddess3d';
 import { createSakuraPetalGeometry } from './pbrTextures';
 
 export type CeremonyPhase =
@@ -209,9 +210,9 @@ const CinematicSceneDirector: React.FC<DirectorProps> = ({
       ? { x: 0, y: 0.15, z: 7.9 }
       : { x: -0.25, y: 0.28, z: 6.15 };
     const angelRestPos = isMobile
-      ? { x: -0.84, y: -0.96, z: 0.08 }
-      : { x: -1.55, y: -1.25, z: 0.05 };
-    const angelScale = isMobile ? 0.56 : 0.92;
+      ? { x: -0.72, y: -0.96, z: -0.12 }
+      : { x: -1.42, y: -1.24, z: 0.42 };
+    const angelScale = isMobile ? 0.65 : 1.02;
 
     if (prefersReducedMotion) {
       camera.position.set(finalCamPos.x, finalCamPos.y, finalCamPos.z);
@@ -543,11 +544,11 @@ const CinematicSceneDirector: React.FC<DirectorProps> = ({
         waterRippleMatRef={waterRippleMatRef}
       />
 
-      {/* Articulated 3D Celestial Angel */}
-      <Angel3D
+      {/* Cel-Shaded Genshin-Inspired Anime 3D Goddess (GLB Skeleton + Animation) */}
+      <HeroAnimeGoddess
         angelGroupRef={angelGroupRef}
         poseModeRef={angelPoseRef}
-        opacityRef={angelOpacityRef}
+        drawPhase={drawPhase}
       />
 
       {/* Center Omikuji Jar & Altar */}
@@ -683,10 +684,8 @@ export const SacredHeroCanvas: React.FC<SacredHeroCanvasProps> = ({
             enableDamping
             dampingFactor={0.06}
             rotateSpeed={0.5}
-            minPolarAngle={Math.PI * 0.36}
-            maxPolarAngle={Math.PI * 0.52}
-            minAzimuthAngle={-Math.PI * 0.16}
-            maxAzimuthAngle={Math.PI * 0.16}
+            minPolarAngle={Math.PI * 0.34}
+            maxPolarAngle={Math.PI * 0.54}
           />
 
           {tier === 'high' && (

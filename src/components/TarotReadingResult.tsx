@@ -72,6 +72,7 @@ export const TarotReadingResult: React.FC<TarotReadingResultProps> = ({
                       cardName={card.nameEn}
                       accentHex={card.accentHex}
                       isReversed={isReversed}
+                      imageUrl={card.imageUrl}
                     />
                   </div>
                 </div>
@@ -107,27 +108,37 @@ export const TarotReadingResult: React.FC<TarotReadingResultProps> = ({
                     ))}
                   </div>
 
-                  <div className="space-y-2 pt-1 text-xs sm:text-[13px] leading-relaxed">
-                    <p>
-                      <strong className="text-[#E6BD72]">Tâm trạng &amp; Năng lượng:</strong> {reading.mood}
-                    </p>
-                    <p className="flex items-start gap-1.5">
-                      <Briefcase className="h-3.5 w-3.5 mt-0.5 shrink-0 text-[#E6BD72]" />
-                      <span>
-                        <strong className="text-[#E6BD72]">Công việc:</strong> {reading.career}
+                  <div className="grid grid-cols-1 gap-2.5 pt-2 text-xs sm:text-[13px] leading-relaxed">
+                    <div className="rounded-xl border border-[#E6BD72]/20 bg-white/5 p-3">
+                      <span className="mb-1 flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[#E6BD72]">
+                        <Sparkles className="h-3.5 w-3.5 shrink-0" />
+                        Tâm trạng &amp; Năng lượng
                       </span>
-                    </p>
-                    <p className="flex items-start gap-1.5">
-                      <Heart className="h-3.5 w-3.5 mt-0.5 shrink-0 text-[#F4B7C5]" />
-                      <span>
-                        <strong className="text-[#F4B7C5]">Tình cảm:</strong> {reading.love}
+                      <p className="text-[#FFF4E5]/90">{reading.mood}</p>
+                    </div>
+
+                    <div className="rounded-xl border border-[#E6BD72]/20 bg-white/5 p-3">
+                      <span className="mb-1 flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[#E6BD72]">
+                        <Briefcase className="h-3.5 w-3.5 shrink-0" />
+                        Công việc &amp; Định hướng
                       </span>
-                    </p>
-                    <div className="rounded-xl border border-[#E6BD72]/35 bg-[#4A101D]/65 p-3 flex items-start gap-2">
-                      <Compass className="h-4 w-4 mt-0.5 shrink-0 text-[#E6BD72]" />
-                      <span>
-                        <strong className="text-[#E6BD72]">Lời khuyên:</strong> {reading.advice}
+                      <p className="text-[#FFF4E5]/90">{reading.career}</p>
+                    </div>
+
+                    <div className="rounded-xl border border-[#F4B7C5]/25 bg-white/5 p-3">
+                      <span className="mb-1 flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[#F4B7C5]">
+                        <Heart className="h-3.5 w-3.5 shrink-0" />
+                        Tình cảm &amp; Mối quan hệ
                       </span>
+                      <p className="text-[#FFF4E5]/90">{reading.love}</p>
+                    </div>
+
+                    <div className="rounded-xl border border-[#E6BD72]/45 bg-[#4A101D]/75 p-3.5">
+                      <span className="mb-1 flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[#E6BD72]">
+                        <Compass className="h-3.5 w-3.5 shrink-0" />
+                        Lời khuyên chốt hạ
+                      </span>
+                      <p className="font-medium text-[#FFF4E5]">{reading.advice}</p>
                     </div>
                   </div>
                 </div>

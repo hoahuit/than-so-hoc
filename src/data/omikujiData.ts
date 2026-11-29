@@ -1,6 +1,7 @@
 export type FortuneRank = 'Đại Cát' | 'Thượng Cát' | 'Trung Cát' | 'Tiểu Cát' | 'Bình An';
 export type KanjiRank = '大吉' | '上吉' | '中吉' | '小吉' | '吉';
 export type PlanType = 'mini' | 'love' | 'destiny';
+export type FortuneLockSection = 'mood' | 'career' | 'love' | 'advice' | 'deep';
 
 export interface FortuneAspects {
   love: string;
@@ -32,6 +33,7 @@ export interface OmikujiFortune {
   loveInsight?: string;
   closingAdvice?: string;
   deepUnlock?: FortuneDeepUnlock;
+  lockedSections?: FortuneLockSection[];
   aspects: FortuneAspects;
   scores: {
     love: number;

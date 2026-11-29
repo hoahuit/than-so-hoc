@@ -13,12 +13,14 @@ import {
 } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import {
-  getShuffledDeck,
-  drawTarotSpread,
   THREE_CARD_POSITIONS,
   type TarotCard,
   type DrawnTarotCard,
 } from '../data/tarotData';
+import {
+  fetchTarotDeckFromApi,
+  drawTarotSpreadFromApi,
+} from '../services/cardApi';
 import { RiderWaiteCardFace, TarotCardBackPattern } from './TarotCardArt';
 import { TarotAltarDecor } from './TarotAltarDecor';
 import { TarotReadingResult } from './TarotReadingResult';
@@ -26,6 +28,7 @@ import { shrineAudio } from '../utils/sound';
 
 interface TarotOmikujiDeckProps {
   isUnlocked: boolean;
+  refreshKey?: number;
   onUnlockClick: () => void;
   onConsult1on1: (drawnCards: DrawnTarotCard[]) => void;
   onCardsDrawn?: (drawnCards: DrawnTarotCard[]) => void;
@@ -72,11 +75,13 @@ function getMobileArcStyle(posInRow: number) {
 
 export const TarotOmikujiDeck: React.FC<TarotOmikujiDeckProps> = ({
   isUnlocked,
+  refreshKey = 0,
   onUnlockClick,
   onConsult1on1,
   onCardsDrawn,
 }) => {
-  const [deckCards, setDeckCards] = useState<TarotCard[]>(() => getShuffledDeck(10));
+  const [deckCards, setDeckCards] = useState<TarotCard[]>([]);
+  const [deckError, setDeckError] = useState<string | null>(null);
   const [ritualPhase, setRitualPhase] = useState<RitualPhase>('idle');
   const [pickedIndices, setPickedIndices] = useState<number[]>([]);
   const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
@@ -88,6 +93,27 @@ export const TarotOmikujiDeck: React.FC<TarotOmikujiDeckProps> = ({
 
   const timersRef = useRef<number[]>([]);
   const rafRef = useRef<number | null>(null);
+
+  const loadDeck = useCallback(async () => {
+    try {
+      const cards = await fetchTarotDeckFromApi(10);
+      setDeckCards(cards);
+      setDeckError(null);
+    } catch (err) {
+      setDeckError(
+        err instanceof Error
+          ? err.message
+          : 'Không thể tải bộ bài Tarot từ API.'
+      );
+    }
+  }, []);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      void loadDeck();
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, [loadDeck, refreshKey]);
 
   useEffect(() => {
     return () => {
@@ -135,8 +161,20 @@ export const TarotOmikujiDeck: React.FC<TarotOmikujiDeckProps> = ({
     shrineAudio.playBoxShake();
     setRitualPhase('summoning');
 
+    let nextCards: TarotCard[] | null = null;
+    void fetchTarotDeckFromApi(10)
+      .then((cards) => {
+        nextCards = cards;
+        setDeckError(null);
+      })
+      .catch((err) => {
+        setDeckError(
+          err instanceof Error ? err.message : 'Không thể xáo bài từ API.'
+        );
+      });
+
     const t1 = window.setTimeout(() => {
-      setDeckCards(getShuffledDeck(10));
+      if (nextCards) setDeckCards(nextCards);
       setRitualPhase('dealing');
       shrineAudio.playCardFlip();
     }, 520);
@@ -257,40 +295,53 @@ export const TarotOmikujiDeck: React.FC<TarotOmikujiDeckProps> = ({
     setRitualPhase('summoning');
     shrineAudio.playBoxShake();
 
-    const result = drawTarotSpread(3, true);
-    const nextDeck = getShuffledDeck(10);
     const targetSlots = [2, 4, 7];
 
-    result.forEach((entry, i) => {
-      const existing = nextDeck.findIndex((c) => c.id === entry.card.id);
-      if (existing !== -1) {
-        [nextDeck[targetSlots[i]], nextDeck[existing]] = [nextDeck[existing], nextDeck[targetSlots[i]]];
-      } else {
-        nextDeck[targetSlots[i]] = entry.card;
-      }
-    });
+    void Promise.all([drawTarotSpreadFromApi(3, true), fetchTarotDeckFromApi(10)])
+      .then(([result, deckList]) => {
+        setDeckError(null);
+        const nextDeck = [...deckList];
 
-    setDeckCards(nextDeck);
+        result.forEach((entry, i) => {
+          const existing = nextDeck.findIndex((c) => c.id === entry.card.id);
+          if (existing !== -1) {
+            [nextDeck[targetSlots[i]], nextDeck[existing]] = [
+              nextDeck[existing],
+              nextDeck[targetSlots[i]],
+            ];
+          } else {
+            nextDeck[targetSlots[i]] = entry.card;
+          }
+        });
 
-    targetSlots.forEach((slotIdx, step) => {
-      const t = window.setTimeout(() => {
-        shrineAudio.playCardFlip();
-        setPickedIndices((prev) => [...prev, slotIdx]);
-        setDrawnCards(result.slice(0, step + 1));
-        if (step === 2) {
-          shrineAudio.playShrineBell();
-          confetti({
-            particleCount: 95,
-            spread: 80,
-            origin: { y: 0.58 },
-            colors: ['#E6BD72', '#FFF4E5', '#8F1E32', '#F4B7C5'],
-          });
-          setRitualPhase('revealed');
-          onCardsDrawn?.(result);
-        }
-      }, 580 + step * 540);
-      timersRef.current.push(t);
-    });
+        setDeckCards(nextDeck);
+
+        targetSlots.forEach((slotIdx, step) => {
+          const t = window.setTimeout(() => {
+            shrineAudio.playCardFlip();
+            setPickedIndices((prev) => [...prev, slotIdx]);
+            setDrawnCards(result.slice(0, step + 1));
+            if (step === 2) {
+              shrineAudio.playShrineBell();
+              confetti({
+                particleCount: 95,
+                spread: 80,
+                origin: { y: 0.58 },
+                colors: ['#E6BD72', '#FFF4E5', '#8F1E32', '#F4B7C5'],
+              });
+              setRitualPhase('revealed');
+              onCardsDrawn?.(result);
+            }
+          }, 520 + step * 540);
+          timersRef.current.push(t);
+        });
+      })
+      .catch((err) => {
+        setRitualPhase('idle');
+        setDeckError(
+          err instanceof Error ? err.message : 'Không rút được trải bài 3 lá từ API.'
+        );
+      });
   };
 
   const spotlightCard = spotlightIndex !== null ? deckCards[spotlightIndex] : null;
@@ -384,6 +435,7 @@ export const TarotOmikujiDeck: React.FC<TarotOmikujiDeckProps> = ({
                     cardName={`${card.nameEn} – ${card.nameVi}`}
                     accentHex={card.accentHex}
                     isReversed={isReversed}
+                    imageUrl={card.imageUrl}
                   />
                   {isReversed && (
                     <span className="absolute right-1 top-1 z-20 rounded bg-[#4A101D]/90 px-1 py-0.5 text-[7px] font-bold uppercase text-[#FFF4E5]">
@@ -442,6 +494,7 @@ export const TarotOmikujiDeck: React.FC<TarotOmikujiDeckProps> = ({
                 cardName={`${card.nameEn} – ${card.nameVi}`}
                 accentHex={card.accentHex}
                 isReversed={isReversed}
+                imageUrl={card.imageUrl}
               />
             </div>
           </div>
@@ -466,7 +519,7 @@ export const TarotOmikujiDeck: React.FC<TarotOmikujiDeckProps> = ({
       />
 
       {/* ================= MAIN 3-COLUMN CINEMATIC STAGE ================= */}
-      <div className="relative z-20 mx-auto flex w-full max-w-[1400px] flex-1 flex-col justify-between gap-6">
+      <div className="relative z-20 flex w-full flex-1 flex-col justify-between gap-6">
         {/* Top Row: Left Floating Glass Panel + Open Center Window for Goddess + Right Guide Panel */}
         <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[310px_1fr_270px]">
           {/* LEFT FLOATING HEADER & CONTROLS */}
@@ -607,6 +660,21 @@ export const TarotOmikujiDeck: React.FC<TarotOmikujiDeckProps> = ({
           </aside>
         </div>
 
+        {/* API Status Banner if unreachable or unseeded */}
+        {deckError && (
+          <div className="relative z-30 mx-auto flex max-w-xl flex-wrap items-center justify-center gap-3 rounded-2xl border border-amber-400 bg-amber-50/95 px-4 py-2.5 text-xs text-amber-950 shadow-md">
+            <span>{deckError}</span>
+            <button
+              type="button"
+              onClick={() => void loadDeck()}
+              className="inline-flex items-center gap-1 rounded-full bg-[#4A101D] px-3 py-1 font-bold text-[#FFF4E5] hover:bg-[#6e1727]"
+            >
+              <RotateCcw className="h-3 w-3" />
+              Thử tải lại API
+            </button>
+          </div>
+        )}
+
         {/* 3-Card Slots Progress */}
         {spreadMode === 3 && (
           <div className="relative z-30 mx-auto grid w-full max-w-2xl grid-cols-1 sm:grid-cols-3 gap-2">
@@ -697,6 +765,7 @@ export const TarotOmikujiDeck: React.FC<TarotOmikujiDeckProps> = ({
                     cardName={`${spotlightCard.nameEn} – ${spotlightCard.nameVi}`}
                     accentHex={spotlightCard.accentHex}
                     isReversed={spotlightReversed}
+                    imageUrl={spotlightCard.imageUrl}
                   />
                   {spotlightReversed && (
                     <span className="absolute right-2 top-2 z-20 rounded bg-[#4A101D]/95 px-2 py-0.5 text-[10px] font-bold uppercase text-[#FFF4E5] shadow">
@@ -733,7 +802,7 @@ export const TarotOmikujiDeck: React.FC<TarotOmikujiDeckProps> = ({
       )}
 
       {/* ================= DARK BURGUNDY INTERPRETATION RESULT PANEL ================= */}
-      <div className="relative z-30 mx-auto w-full max-w-6xl">
+      <div className="relative z-30 w-full">
         {drawnCards.length > 0 && (
           <div className="mt-4 mb-2 flex justify-end">
             <button

@@ -55,45 +55,44 @@ export const FortuneResultModal: React.FC<FortuneResultModalProps> = ({
       aria-modal="true"
       aria-label={`Chi tiết Quẻ số ${fortune.stickNumber}`}
       onClick={onClose}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[#180408]/75 p-3 sm:p-5 backdrop-blur-sm overflow-y-auto"
+      className="fixed inset-0 z-50 flex items-start justify-center bg-[#140307]/82 px-3 py-6 sm:px-5 sm:py-8 backdrop-blur-md overflow-y-auto"
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="relative my-auto w-full max-w-3xl max-h-[92vh] overflow-y-auto rounded-3xl bg-[#fbf8f3] p-3 sm:p-5 shadow-[0_28px_80px_rgba(0,0,0,0.65)] border border-[#d4af37]/45"
+        className="relative mt-2 mb-10 w-full max-w-[560px]"
       >
         <button
           type="button"
           onClick={onClose}
-          aria-label="Đóng quẻ số"
-          className="sticky top-1 float-right z-30 grid h-9 w-9 place-items-center rounded-full border border-[#d4af37]/50 bg-[#23060c]/90 text-amber-100 shadow-md backdrop-blur-md transition hover:bg-[#3d0e08] hover:scale-105"
+          aria-label="Đóng lá xăm"
+          className="fixed right-4 top-4 sm:right-6 sm:top-6 z-50 grid h-10 w-10 place-items-center rounded-full border border-[#E6BD72]/70 bg-[#2b070f]/90 text-[#FFF4E5] shadow-xl backdrop-blur-md transition hover:bg-[#4A101D] hover:scale-105"
         >
           <X className="h-4 w-4" />
         </button>
 
-        <div className="clear-both">
-          <FortuneCardDisplay
-            fortune={fortune}
-            plan={plan}
-            isSaved={isSaved}
-            isUnlocked={isUnlocked}
-            onSave={onSave}
-            onShare={onShare}
-            onRedraw={() => {
-              onClose();
-              onRedraw();
-            }}
-            onOpenGift={(f) => {
-              onOpenGift(f);
-            }}
-            onOpenUnlock={() => {
-              onOpenUnlock();
-            }}
-            onConsult1on1={() => {
-              onConsult1on1();
-            }}
-            flipVersion={flipVersion}
-          />
-        </div>
+        <FortuneCardDisplay
+          key={`${fortune.id}-${flipVersion}`}
+          fortune={fortune}
+          plan={plan}
+          isSaved={isSaved}
+          isUnlocked={isUnlocked}
+          onSave={onSave}
+          onShare={onShare}
+          onRedraw={() => {
+            onClose();
+            onRedraw();
+          }}
+          onOpenGift={(f) => {
+            onOpenGift(f);
+          }}
+          onOpenUnlock={() => {
+            onOpenUnlock();
+          }}
+          onConsult1on1={() => {
+            onConsult1on1();
+          }}
+          flipVersion={flipVersion}
+        />
       </div>
     </div>
   );

@@ -16,7 +16,7 @@ import { shrineAudio } from '../utils/sound';
 
 interface TarotConciergeModalProps {
   isOpen: boolean;
-  fortune: OmikujiFortune;
+  fortune: OmikujiFortune | null;
   drawnTarotCards: DrawnTarotCard[];
   onClose: () => void;
 }
@@ -62,10 +62,14 @@ export const TarotConciergeModal: React.FC<TarotConciergeModalProps> = ({
           .join(', ')
       : 'Chưa rút lá Tarot riêng';
 
+  const fortuneContext = fortune
+    ? `Quẻ #${fortune.stickNumber} (“${fortune.title}”)`
+    : 'Trải bài Tarot hiện tại';
+
   const welcomeMessage: ChatMessage = {
     id: 'welcome',
     sender: 'bot',
-    text: `Chào bạn, mình đã đọc ngữ cảnh Quẻ #${fortune.stickNumber} (“${fortune.title}”) và bài Tarot của bạn (${tarotSummary}).\n\nBạn đang bận tâm nhất về khía cạnh nào lúc này — Công việc kẹt nhịp, Tình cảm mập mờ hay một Lựa chọn khó nói? Cứ chia sẻ ngắn gọn, mình sẽ soi chiếu ngay giúp bạn.`,
+    text: `Chào bạn, mình đã đọc ngữ cảnh ${fortuneContext} và bài Tarot của bạn (${tarotSummary}).\n\nBạn đang bận tâm nhất về khía cạnh nào lúc này — Công việc kẹt nhịp, Tình cảm mập mờ hay một Lựa chọn khó nói? Cứ chia sẻ ngắn gọn, mình sẽ soi chiếu ngay giúp bạn.`,
   };
 
   const displayedMessages = [welcomeMessage, ...messages];
@@ -85,9 +89,11 @@ export const TarotConciergeModal: React.FC<TarotConciergeModalProps> = ({
         })** bạn vừa rút: ${
           primaryCard.isReversed ? primaryCard.card.reversed.advice : primaryCard.card.upright.advice
         }`
-      : `Từ tín hiệu Quẻ #${fortune.stickNumber} (${fortune.title}): ${
-          fortune.closingAdvice ?? fortune.advice
-        }`;
+      : fortune
+        ? `Từ tín hiệu Quẻ #${fortune.stickNumber} (${fortune.title}): ${
+            fortune.closingAdvice ?? fortune.advice
+          }`
+        : 'Hãy chọn thêm lá Tarot hoặc lắc quẻ xăm để mình đối chiếu chi tiết hơn.';
 
     if (q.includes('việc') || q.includes('làm') || q.includes('tiền') || q.includes('nghề')) {
       return `Về câu chuyện công việc bạn vừa hỏi:\n• Điểm mấu chốt hiện tại: ${
@@ -95,7 +101,7 @@ export const TarotConciergeModal: React.FC<TarotConciergeModalProps> = ({
           ? (primaryCard.isReversed
               ? primaryCard.card.reversed.career
               : primaryCard.card.upright.career)
-          : fortune.careerInsight ?? fortune.aspects.career
+          : fortune?.careerInsight ?? fortune?.aspects.career ?? 'Cần tập trung ưu tiên 1 việc trọng tâm.'
       }\n• ${cardNote}\n\nNếu bạn đang đứng trước quyết định chuyển việc, ký hợp đồng hoặc chọn giữa 2 cơ hội cụ thể cần xem sâu theo mốc thời gian từng tháng, bạn có thể bấm sang tab **"Đặt lịch Reader 1:1"** — Reader sẽ xem riêng và gửi bản giải chi tiết qua Zalo mà không cần chờ trực tiếp 24/7.`;
     }
 
@@ -109,14 +115,14 @@ export const TarotConciergeModal: React.FC<TarotConciergeModalProps> = ({
       return `Về chuyện tình cảm & khoảng cách bạn đang vướng:\n• Nhìn từ quẻ & bài: ${
         primaryCard
           ? (primaryCard.isReversed ? primaryCard.card.reversed.love : primaryCard.card.upright.love)
-          : fortune.loveInsight ?? fortune.aspects.love
+          : fortune?.loveInsight ?? fortune?.aspects.love ?? 'Cần một cuộc trò chuyện rõ ràng hơn thay vì đoán ý.'
       }\n• ${cardNote}\n\nNhững ca có liên quan đến cảm xúc đối phương, người thứ ba hoặc quyết định chờ hay buông thường cần trải bộ bài riêng theo đúng tên & câu chuyện hai người. Bạn có thể chuyển sang tab **"Đặt lịch Reader 1:1"** để Reader trả lời riêng tư qua Audio 10–15 phút nhé.`;
     }
 
     return `Mình hiểu cảm giác phân vân bạn đang mang.\n• Bức tranh tổng thể lúc này: ${
       primaryCard
         ? (primaryCard.isReversed ? primaryCard.card.reversed.mood : primaryCard.card.upright.mood)
-        : fortune.mirrorMood ?? fortune.meaning
+        : fortune?.mirrorMood ?? fortune?.meaning ?? 'Hãy thả lỏng tâm trí và chia sẻ tình huống cụ thể bạn đang gặp.'
     }\n• ${cardNote}\n\nBạn có muốn kể thêm 1 chi tiết cụ thể (tình huống thực tế bạn đang gặp), hoặc đặt suất **Xem Tarot sâu 1:1 (nhận Audio/PDF qua Zalo trong 12–24h)** ở tab bên cạnh không?`;
   };
 
@@ -158,7 +164,7 @@ export const TarotConciergeModal: React.FC<TarotConciergeModalProps> = ({
           ? 'Gửi Audio + PDF giải sâu qua Zalo (12–24h)'
           : `Call/Chat 1:1 khung giờ ${preferredSlot}`
       }`,
-      `• Quẻ vừa rút: #${fortune.stickNumber} - ${fortune.title}`,
+      `• Quẻ vừa rút: ${fortune ? `#${fortune.stickNumber} - ${fortune.title}` : 'Chưa rút'}`,
       `• Lá Tarot: ${cardText}`,
       `• Câu hỏi trọng tâm: ${bookingQuestion || 'Cần tư vấn tổng quan bước ngoặt sắp tới'}`,
     ].join('\n');
@@ -325,7 +331,7 @@ export const TarotConciergeModal: React.FC<TarotConciergeModalProps> = ({
                     Đã ghi nhận yêu cầu xem 1:1 của bạn!
                   </h3>
                   <p className="mt-1 text-xs sm:text-sm text-ink-muted">
-                    Thông tin quẻ #{fortune.stickNumber} và lá bài của bạn đã được đóng gói sẵn để Reader xử lý đúng khung giờ.
+                    {fortune ? `Thông tin quẻ #${fortune.stickNumber} và lá bài` : 'Thông tin trải bài Tarot'} của bạn đã được đóng gói sẵn để Reader xử lý đúng khung giờ.
                   </p>
                 </div>
 

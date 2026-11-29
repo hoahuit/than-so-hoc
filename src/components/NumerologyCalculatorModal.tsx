@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { X, Sparkles, Compass, Heart, Briefcase, User, Calendar, Flame } from 'lucide-react';
-import { calculateNumerology, type NumerologyProfile } from '../data/numerologyData';
+import type { NumerologyProfile } from '../data/numerologyData';
+import { calculateNumerologyFromApi } from '../services/cardApi';
 import { shrineAudio } from '../utils/sound';
 
 interface NumerologyCalculatorModalProps {
@@ -15,14 +16,28 @@ export const NumerologyCalculatorModal: React.FC<NumerologyCalculatorModalProps>
   const [name, setName] = useState<string>('');
   const [birthDate, setBirthDate] = useState<string>('2002-08-15');
   const [profile, setProfile] = useState<NumerologyProfile | null>(null);
+  const [loading, setLoading] = useState<boolean>(false);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   if (!isOpen) return null;
 
-  const handleCalculate = (e: React.FormEvent) => {
+  const handleCalculate = async (e: React.FormEvent) => {
     e.preventDefault();
-    shrineAudio.playShrineBell();
-    const res = calculateNumerology(name, birthDate);
-    setProfile(res);
+    setLoading(true);
+    setErrorMsg(null);
+    try {
+      const res = await calculateNumerologyFromApi(name, birthDate);
+      shrineAudio.playShrineBell();
+      setProfile(res);
+    } catch (err) {
+      setErrorMsg(
+        err instanceof Error
+          ? err.message
+          : 'Không thể tra cứu Thần số học từ API.'
+      );
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -94,11 +109,18 @@ export const NumerologyCalculatorModal: React.FC<NumerologyCalculatorModalProps>
 
           <button
             type="submit"
-            className="sm:col-span-2 inline-flex items-center justify-center gap-2 rounded-full bg-gradient-to-r from-[#ee5b6d] via-[#e24558] to-[#d43c50] py-3 text-sm font-bold text-white shadow-coral-glow hover:brightness-105 transition-all"
+            disabled={loading}
+            className="sm:col-span-2 inline-flex items-center justify-center gap-2 rounded-full bg-gradient-to-r from-[#ee5b6d] via-[#e24558] to-[#d43c50] py-3 text-sm font-bold text-white shadow-coral-glow hover:brightness-105 disabled:opacity-60 transition-all"
           >
             <Sparkles className="h-4 w-4 text-amber-200" />
-            <span>Khai Mở Bản Đồ Thần Số</span>
+            <span>{loading ? 'Đang tra cứu từ API...' : 'Khai Mở Bản Đồ Thần Số'}</span>
           </button>
+
+          {errorMsg && (
+            <p className="sm:col-span-2 rounded-xl border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-900">
+              {errorMsg}
+            </p>
+          )}
         </form>
 
         {/* Results */}

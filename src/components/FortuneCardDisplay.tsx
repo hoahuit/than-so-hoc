@@ -1,11 +1,10 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef } from 'react';
+import gsap from 'gsap';
 import {
-  Scroll,
   Sparkles,
   Briefcase,
   Heart,
   Compass,
-  ChevronDown,
   Bookmark,
   BookmarkCheck,
   Share2,
@@ -15,8 +14,12 @@ import {
   Unlock,
   MessageCircleHeart,
 } from 'lucide-react';
-import { FORTUNE_RANK_INFO, type OmikujiFortune, type PlanType } from '../data/omikujiData';
-import { shrineAudio } from '../utils/sound';
+import {
+  FORTUNE_RANK_INFO,
+  type FortuneLockSection,
+  type OmikujiFortune,
+  type PlanType,
+} from '../data/omikujiData';
 
 interface FortuneCardDisplayProps {
   fortune: OmikujiFortune;
@@ -32,7 +35,22 @@ interface FortuneCardDisplayProps {
   flipVersion: number;
 }
 
-type SectionKey = 'mood' | 'career' | 'love' | 'advice';
+const ScrollRoller: React.FC<{ position: 'top' | 'bottom' }> = ({ position }) => (
+  <div className="relative z-20 flex items-center justify-center select-none">
+    {/* Left Gold End Cap */}
+    <div className="h-6 w-4 rounded-l-md border border-[#f3d179] bg-gradient-to-b from-[#fae4a6] via-[#cfa03b] to-[#8a6016] shadow-md" />
+    {/* Lacquer Rosewood Rod */}
+    <div
+      className={`h-5 flex-1 border-y border-[#E6BD72]/60 bg-gradient-to-b from-[#6e1727] via-[#3a0912] to-[#1c0308] shadow-[0_8px_20px_rgba(0,0,0,0.45)] ${
+        position === 'top' ? 'rounded-t-sm' : 'rounded-b-sm'
+      }`}
+    >
+      <div className="h-1 w-full bg-gradient-to-r from-transparent via-[#fde7b0]/35 to-transparent" />
+    </div>
+    {/* Right Gold End Cap */}
+    <div className="h-6 w-4 rounded-r-md border border-[#f3d179] bg-gradient-to-b from-[#fae4a6] via-[#cfa03b] to-[#8a6016] shadow-md" />
+  </div>
+);
 
 export const FortuneCardDisplay: React.FC<FortuneCardDisplayProps> = ({
   fortune,
@@ -46,119 +64,134 @@ export const FortuneCardDisplay: React.FC<FortuneCardDisplayProps> = ({
   onConsult1on1,
   flipVersion,
 }) => {
-  const [expandedSections, setExpandedSections] = useState<Record<SectionKey, boolean>>({
-    mood: true,
-    career: true,
-    love: false,
-    advice: true,
-  });
+  const paperRef = useRef<HTMLDivElement | null>(null);
+  const contentRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    const paperEl = paperRef.current;
+    const contentEl = contentRef.current;
+    if (!paperEl || !contentEl) return;
+
+    const fullHeight = contentEl.scrollHeight || 900;
+
+    const ctx = gsap.context(() => {
+      gsap.fromTo(
+        paperEl,
+        { height: 0 },
+        {
+          height: fullHeight,
+          duration: 3.2,
+          delay: 0.18,
+          ease: 'power1.inOut',
+          clearProps: 'height',
+        }
+      );
+    }, paperEl);
+
+    return () => ctx.revert();
+  }, [fortune.id, flipVersion]);
 
   const rankMeta = FORTUNE_RANK_INFO[fortune.rank];
-
-  const toggleSection = (key: SectionKey) => {
-    shrineAudio.playStickSlide();
-    setExpandedSections((prev) => ({ ...prev, [key]: !prev[key] }));
-  };
+  const lockedSet = new Set<FortuneLockSection>(
+    fortune.lockedSections ?? ['career', 'love', 'advice', 'deep']
+  );
+  const isSectionLocked = (key: FortuneLockSection) => !isUnlocked && lockedSet.has(key);
+  const lockedCount = Array.from(lockedSet).length;
 
   const mirrorMood = fortune.mirrorMood ?? fortune.meaning;
   const careerInsight = fortune.careerInsight ?? fortune.aspects.career;
   const loveInsight = fortune.loveInsight ?? fortune.aspects.love;
   const closingAdvice = fortune.closingAdvice ?? fortune.advice;
 
-  const interpretationSections: {
-    key: SectionKey;
-    code: string;
+  const scrollSections: Array<{
+    key: 'mood' | 'career' | 'love' | 'advice';
+    numeral: string;
     title: string;
     icon: React.ComponentType<{ className?: string }>;
-    preview: string;
-    detail: React.ReactNode;
-  }[] = [
+    teaser: string;
+    content: React.ReactNode;
+  }> = [
     {
       key: 'mood',
-      code: '01',
-      title: 'Tâm trạng hiện tại của bạn',
+      numeral: 'I',
+      title: 'Tâm Trạng & Lời Thơ Ứng Quẻ',
       icon: Sparkles,
-      preview: fortune.summary,
-      detail: (
+      teaser: fortune.summary,
+      content: (
         <div className="space-y-3">
+          {fortune.poem.length > 0 && (
+            <div className="relative rounded-xl border border-[#d6b78d] bg-[#f8efe0] px-4 py-3.5 text-center shadow-inner">
+              <span className="mb-1.5 block text-[10px] font-extrabold uppercase tracking-[0.22em] text-[#8F1E32]">
+                ✦ Lời Thơ Quẻ Xăm ✦
+              </span>
+              <blockquote className="space-y-1 font-serif text-sm italic leading-relaxed text-[#3d1a15]">
+                {fortune.poem.map((line, i) => (
+                  <p key={i}>{line}</p>
+                ))}
+              </blockquote>
+            </div>
+          )}
           <p className="text-xs sm:text-sm leading-relaxed text-[#3d1a15]">{mirrorMood}</p>
-          <div className="rounded-xl border border-[#ebd9c8] bg-[#faf4ea] p-3.5 text-center">
-            <p className="text-[11px] font-bold uppercase tracking-wider text-[#8b2a18] mb-1.5">
-              Lời thơ ứng quẻ
-            </p>
-            <blockquote className="text-xs sm:text-sm italic text-[#2c1410] space-y-0.5">
-              {fortune.poem.map((line, idx) => (
-                <p key={idx}>{line}</p>
-              ))}
-            </blockquote>
-          </div>
         </div>
       ),
     },
     {
       key: 'career',
-      code: '02',
-      title: 'Góc nhìn Công việc & Sự nghiệp',
+      numeral: 'II',
+      title: 'Công Việc & Tài Lộc',
       icon: Briefcase,
-      preview: careerInsight,
-      detail: (
-        <div className="space-y-3">
-          <p className="text-xs sm:text-sm leading-relaxed text-[#3d1a15]">{careerInsight}</p>
-          <p className="text-xs leading-relaxed text-[#5c2a21]">
-            <strong className="text-[#8b2a18]">Tài chính đi kèm:</strong> {fortune.aspects.wealth}
+      teaser: careerInsight,
+      content: (
+        <div className="space-y-2.5 text-xs sm:text-sm leading-relaxed text-[#3d1a15]">
+          <p>{careerInsight}</p>
+          <p className="rounded-lg bg-[#f8efe0]/80 px-3 py-2 text-xs text-[#5c2a21]">
+            <strong className="text-[#8F1E32]">Tài chính đi kèm:</strong> {fortune.aspects.wealth}
           </p>
-          <div className="grid grid-cols-2 gap-2 pt-1">
-            <div className="rounded-xl bg-[#faf4e8] px-3 py-2 border border-[#ead9be] flex items-center justify-between">
-              <span className="text-[11px] font-semibold text-[#6b3a24]">Nhịp sự nghiệp</span>
-              <span className="text-xs font-black text-[#8b2a18]">{fortune.scores.career}%</span>
-            </div>
-            <div className="rounded-xl bg-[#faf4e8] px-3 py-2 border border-[#ead9be] flex items-center justify-between">
-              <span className="text-[11px] font-semibold text-[#6b3a24]">Dòng tài chính</span>
-              <span className="text-xs font-black text-[#8b2a18]">{fortune.scores.wealth}%</span>
-            </div>
+          <div className="flex items-center gap-3 text-[11px] font-bold text-[#8F1E32]">
+            <span>Nhịp sự nghiệp: {fortune.scores.career}%</span>
+            <span>·</span>
+            <span>Dòng tài chính: {fortune.scores.wealth}%</span>
           </div>
         </div>
       ),
     },
     {
       key: 'love',
-      code: '03',
-      title: 'Góc nhìn Tình cảm & Mối quan hệ',
+      numeral: 'III',
+      title: 'Tình Cảm & Nhân Duyên',
       icon: Heart,
-      preview: loveInsight,
-      detail: (
-        <div className="space-y-3">
-          <p className="text-xs sm:text-sm leading-relaxed text-[#3d1a15]">{loveInsight}</p>
-          <div className="flex items-center justify-between rounded-xl bg-[#fdf1ee] px-3.5 py-2.5 border border-[#f5d5ce]">
-            <span className="text-xs font-semibold text-[#7a180b]">Mức độ kết nối hiện tại</span>
-            <span className="text-sm font-black text-[#8b2a18]">{fortune.scores.love}%</span>
+      teaser: loveInsight,
+      content: (
+        <div className="space-y-2 text-xs sm:text-sm leading-relaxed text-[#3d1a15]">
+          <p>{loveInsight}</p>
+          <div className="text-[11px] font-bold text-[#8F1E32]">
+            Chỉ số kết nối: {fortune.scores.love}%
           </div>
         </div>
       ),
     },
     {
       key: 'advice',
-      code: '04',
-      title: 'Lời khuyên chốt hạ',
+      numeral: 'IV',
+      title: 'Lời Khuyên & Vật Hộ Mệnh',
       icon: Compass,
-      preview: closingAdvice,
-      detail: (
-        <div className="space-y-3">
-          <p className="text-xs sm:text-sm leading-relaxed font-medium text-[#3d1a15]">
-            {closingAdvice}
+      teaser: closingAdvice,
+      content: (
+        <div className="space-y-2.5 text-xs sm:text-sm leading-relaxed text-[#3d1a15]">
+          <p className="font-medium">{closingAdvice}</p>
+          <p className="text-xs text-[#5c2a21]">
+            <strong className="text-[#8F1E32]">Sức khỏe ({fortune.scores.health}%):</strong>{' '}
+            {fortune.aspects.health}
           </p>
-          <p className="text-xs leading-relaxed text-[#5c2a21]">
-            <strong>Sức khỏe &amp; Năng lượng:</strong> {fortune.aspects.health} ({fortune.scores.health}%)
-          </p>
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 rounded-xl border border-[#ead9be] bg-[#faf4ea] p-3 text-[11px] text-[#5c2a21]">
+          <div className="grid grid-cols-1 gap-1.5 rounded-xl border border-[#e3c699] bg-[#f8efe0]/75 p-3 text-[11px] text-[#5c2a21] sm:grid-cols-3">
             <div>
-              Màu hộ thân: <strong className="text-[#3d1a15]">{fortune.numerology.color}</strong>
+              Màu tốt: <strong className="text-[#3d1a15]">{fortune.numerology.color}</strong>
             </div>
             <div>
               Hướng cát: <strong className="text-[#3d1a15]">{fortune.numerology.direction}</strong>
             </div>
             <div>
-              Bùa gợi ý: <strong className="text-[#3d1a15]">{fortune.numerology.amulet}</strong>
+              Bùa hợp: <strong className="text-[#3d1a15]">{fortune.numerology.amulet}</strong>
             </div>
           </div>
         </div>
@@ -167,235 +200,241 @@ export const FortuneCardDisplay: React.FC<FortuneCardDisplayProps> = ({
   ];
 
   return (
-    <section
+    <article
       key={`${fortune.id}-${flipVersion}`}
       id="fortune-result-section"
-      className="relative w-full mx-auto space-y-5"
+      className="mx-auto w-full max-w-[540px]"
     >
-      {/* ================= TOP DECORATIVE FORTUNE CARD ================= */}
-      <div className="relative overflow-hidden rounded-3xl border-2 border-[#d4af37]/55 bg-gradient-to-b from-[#23060c] via-[#170408] to-[#110205] p-6 sm:p-9 text-amber-50 shadow-[0_24px_60px_rgba(20,4,8,0.35)] animate-card-bloom">
-        <div className="pointer-events-none absolute inset-3 rounded-2xl border border-[#d4af37]/25" />
-        <div className="pointer-events-none absolute -top-24 left-1/2 h-56 w-72 -translate-x-1/2 rounded-full bg-amber-400/15 blur-3xl" />
-
-        <div className="relative z-10 flex flex-col items-center text-center space-y-3">
-          <div className="inline-flex items-center gap-2 rounded-full border border-[#d4af37]/45 bg-[#3a0c15]/80 px-4 py-1 text-[11px] font-bold tracking-[0.16em] text-amber-200 uppercase">
-            <Scroll className="h-3.5 w-3.5 text-brass-300" />
-            <span>{rankMeta.badge}</span>
-          </div>
-
-          <div className="space-y-1 pt-1">
-            <p className="text-sm sm:text-base font-bold tracking-widest text-amber-200/90 uppercase">
-              Quẻ số {fortune.stickNumber}
-            </p>
-            <h2 className="font-serif text-3xl sm:text-4xl font-black tracking-tight text-transparent bg-clip-text bg-gradient-to-r from-[#fff8e7] via-[#fde7b0] to-[#d4af37]">
-              {fortune.title}
-            </h2>
-            <p className="text-xs font-bold tracking-widest text-amber-200/80 uppercase">
-              {fortune.rank} <span className="font-jp">({fortune.kanjiRank})</span>
-            </p>
-          </div>
-
-          <p className="max-w-lg text-xs sm:text-sm text-amber-100/85 leading-relaxed">
-            {rankMeta.vibe}
-          </p>
-
-          {/* Action Row */}
-          <div className="flex flex-wrap items-center justify-center gap-2.5 pt-3 w-full">
-            <button
-              type="button"
-              onClick={() => onOpenGift(fortune)}
-              className="inline-flex items-center justify-center gap-1.5 rounded-full border border-amber-300/80 bg-gradient-to-r from-amber-200 via-[#fde7b0] to-amber-300 px-4 py-2 text-xs font-extrabold text-[#3d0e08] shadow-md transition hover:brightness-105 active:scale-95"
-            >
-              <Gift className="h-3.5 w-3.5" />
-              <span>Nhận Bùa &amp; Hình Nền Miễn Phí</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => onSave(fortune)}
-              className={`inline-flex items-center justify-center gap-1.5 rounded-full border px-4 py-2 text-xs font-bold transition ${
-                isSaved
-                  ? 'border-emerald-400/70 bg-emerald-950/60 text-emerald-200'
-                  : 'border-[#d4af37]/45 bg-white/10 text-amber-100 hover:bg-white/20'
-              }`}
-            >
-              {isSaved ? (
-                <>
-                  <BookmarkCheck className="h-3.5 w-3.5 text-emerald-300" />
-                  <span>Đã lưu quẻ</span>
-                </>
-              ) : (
-                <>
-                  <Bookmark className="h-3.5 w-3.5" />
-                  <span>Lưu quẻ</span>
-                </>
-              )}
-            </button>
-
-            <button
-              type="button"
-              onClick={() => onShare(fortune)}
-              className="inline-flex items-center justify-center gap-1.5 rounded-full border border-[#d4af37]/45 bg-white/10 px-4 py-2 text-xs font-bold text-amber-100 backdrop-blur-md transition hover:bg-white/20"
-            >
-              <Share2 className="h-3.5 w-3.5" />
-              <span>Chia sẻ</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={onRedraw}
-              className="inline-flex items-center justify-center gap-1.5 rounded-full border border-amber-300/40 bg-[#5c1218]/90 px-4 py-2 text-xs font-bold text-amber-100 shadow-sm transition hover:brightness-110"
-            >
-              <RotateCcw className="h-3.5 w-3.5" />
-              <span>Lắc quẻ khác</span>
-            </button>
-          </div>
-        </div>
+      {/* Hanging Crimson Cord Loop */}
+      <div className="relative z-10 flex flex-col items-center">
+        <div className="h-5 w-16 rounded-t-full border-t-[3px] border-x-[3px] border-[#b91c1c] shadow-sm" />
+        <div className="h-2.5 w-3.5 rounded-full border border-[#fde7b0] bg-[#991b1b] shadow" />
       </div>
 
-      {/* ================= FOUR EMPATHETIC INTERPRETATION SECTIONS ================= */}
-      <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
-        {interpretationSections.map((sec) => {
-          const Icon = sec.icon;
-          const isOpen = expandedSections[sec.key];
+      {/* Top Wooden/Gold Lacquer Roller */}
+      <ScrollRoller position="top" />
 
-          return (
-            <div
-              key={sec.key}
-              className="washi-card rounded-2xl border border-[#e6d3be] bg-[#fffcf7] p-4 sm:p-5 transition-all duration-200"
-            >
-              <button
-                type="button"
-                onClick={() => toggleSection(sec.key)}
-                aria-expanded={isOpen}
-                className="flex w-full items-start justify-between gap-3 text-left focus:outline-none"
-              >
-                <div className="flex items-start gap-3">
-                  <div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-[#8b2a18] to-[#5c1218] text-amber-200 shadow-sm">
-                    <Icon className="h-5 w-5" />
-                  </div>
-                  <div>
-                    <div className="flex items-center gap-1.5">
-                      <span className="text-[11px] font-black text-[#a67d22]">{sec.code}.</span>
-                      <h3 className="text-sm sm:text-base font-extrabold text-[#3d1a15]">
-                        {sec.title}
-                      </h3>
-                    </div>
-                    <p className="mt-1 line-clamp-2 text-xs text-[#695555] leading-relaxed">
-                      {sec.preview}
-                    </p>
-                  </div>
+      {/* Unrolling Parchment Slip Body (GSAP height 0 -> fullHeight synced directly with Bottom Roller) */}
+      <div
+        ref={paperRef}
+        style={{ height: 0 }}
+        className="relative mx-3 overflow-hidden border-x-[3px] border-[#8F1E32] bg-[#fdf7ea] shadow-[0_24px_60px_rgba(0,0,0,0.65)]"
+      >
+        <div ref={contentRef} className="relative px-4 py-6 sm:px-7 sm:py-7">
+          {/* Inner Double Gold Hairline Border */}
+          <div className="pointer-events-none absolute inset-2 border border-[#cfa03b]/70" />
+          <div className="pointer-events-none absolute inset-3 border border-[#cfa03b]/35" />
+
+          <div className="relative z-10 space-y-5">
+            {/* Traditional Temple Seal Header */}
+            <header className="flex flex-col items-center border-b border-dashed border-[#cfa03b]/80 pb-5 text-center">
+              <div className="flex items-center gap-2 text-[11px] font-extrabold uppercase tracking-[0.22em] text-[#8F1E32]">
+                <span>神の数</span>
+                <span>·</span>
+                <span>QUẺ SỐ {fortune.stickNumber}</span>
+              </div>
+
+              {/* Crimson Hanko Stamp Rank */}
+              <div className="mt-3 flex flex-col items-center">
+                <div className="grid h-16 w-16 place-items-center rounded-xl border-2 border-[#991b1b] bg-[#991b1b]/5 font-jp text-3xl font-black text-[#991b1b] shadow-inner">
+                  {fortune.kanjiRank}
                 </div>
+                <span className="mt-1.5 rounded-full bg-[#4A101D] px-3 py-0.5 text-[10px] font-bold tracking-[0.2em] text-[#fde7b0] uppercase">
+                  {fortune.rank}
+                </span>
+              </div>
 
-                <span
-                  className={`mt-1 grid h-7 w-7 shrink-0 place-items-center rounded-full border border-[#e2ceb5] text-[#8b2a18] transition-transform duration-200 ${
-                    isOpen ? 'rotate-180 bg-[#faeee9]' : 'bg-white'
+              <h2 className="mt-3 font-serif text-2xl sm:text-[26px] font-black leading-snug text-[#4A101D]">
+                {fortune.title}
+              </h2>
+
+              <p className="mt-1.5 max-w-md text-xs text-[#6f4a43] leading-relaxed">
+                {rankMeta.vibe}
+              </p>
+
+              {/* Compact Seal Action Row */}
+              <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => onOpenGift(fortune)}
+                  className="inline-flex items-center gap-1.5 rounded-full border border-[#cfa03b] bg-gradient-to-r from-[#fae4a6] to-[#e6bd72] px-3.5 py-1.5 text-[11px] font-extrabold text-[#4A101D] shadow-sm hover:brightness-105 transition"
+                >
+                  <Gift className="h-3.5 w-3.5" />
+                  <span>Nhận Bùa</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => onSave(fortune)}
+                  className={`inline-flex items-center gap-1 rounded-full border px-3 py-1.5 text-[11px] font-bold transition ${
+                    isSaved
+                      ? 'border-emerald-600 bg-emerald-50 text-emerald-800'
+                      : 'border-[#cfa03b]/70 bg-white text-[#4A101D] hover:bg-[#faf2e1]'
                   }`}
                 >
-                  <ChevronDown className="h-4 w-4" />
-                </span>
-              </button>
+                  {isSaved ? (
+                    <>
+                      <BookmarkCheck className="h-3.5 w-3.5 text-emerald-700" />
+                      <span>Đã lưu</span>
+                    </>
+                  ) : (
+                    <>
+                      <Bookmark className="h-3.5 w-3.5" />
+                      <span>Lưu quẻ</span>
+                    </>
+                  )}
+                </button>
 
-              {isOpen && (
-                <div className="mt-3.5 border-t border-[#efe2d2] pt-3.5">
-                  {sec.detail}
-                </div>
-              )}
-            </div>
-          );
-        })}
-      </div>
+                <button
+                  type="button"
+                  onClick={() => onShare(fortune)}
+                  className="inline-flex items-center gap-1 rounded-full border border-[#cfa03b]/70 bg-white px-3 py-1.5 text-[11px] font-bold text-[#4A101D] hover:bg-[#faf2e1] transition"
+                >
+                  <Share2 className="h-3.5 w-3.5" />
+                  <span>Chia sẻ</span>
+                </button>
 
-      {/* ================= STAGE 3: SOFT-LOCKED DEEP INSIGHT & DONATE BRIDGE ================= */}
-      {fortune.deepUnlock && (
-        <div className="relative overflow-hidden rounded-2xl border-2 border-[#d4af37]/60 bg-gradient-to-br from-[#fffdf9] via-[#fdf5ea] to-[#faece6] p-5 sm:p-6 shadow-temple">
-          <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
-            <div className="flex items-center gap-2">
-              <span className="grid h-8 w-8 place-items-center rounded-xl bg-[#3d0e08] text-amber-200">
-                {isUnlocked ? <Unlock className="h-4 w-4" /> : <Lock className="h-4 w-4" />}
-              </span>
-              <div>
-                <span className="text-[10px] font-bold uppercase tracking-widest text-[#a67d22]">
-                  {isUnlocked ? 'ĐÃ MỞ KHÓA CHUYÊN SÂU' : 'PHẦN GIẢI MÃ SÂU HƠN TỪ QUẺ NÀY'}
-                </span>
-                <h3 className="font-display text-base sm:text-lg font-bold text-[#3d1a15]">
-                  Nút thắt gốc rễ &amp; Nhịp xoay chuyển 30 ngày tới
-                </h3>
+                <button
+                  type="button"
+                  onClick={onRedraw}
+                  className="inline-flex items-center gap-1 rounded-full border border-[#8F1E32] bg-[#8F1E32] px-3 py-1.5 text-[11px] font-bold text-[#FFF4E5] hover:bg-[#701626] transition"
+                >
+                  <RotateCcw className="h-3 w-3" />
+                  <span>Lắc lại</span>
+                </button>
               </div>
-            </div>
-          </div>
+            </header>
 
-          {isUnlocked ? (
-            <div className="space-y-3 text-xs sm:text-sm text-[#3d1a15] leading-relaxed">
-              <div className="rounded-xl border border-[#ebd9c8] bg-white/80 p-3.5">
-                <p>
-                  <strong className="text-[#8b2a18]">Nguyên nhân gốc rễ:</strong>{' '}
-                  {fortune.deepUnlock.rootCause}
-                </p>
-              </div>
-              <div className="rounded-xl border border-[#ebd9c8] bg-white/80 p-3.5">
-                <p>
-                  <strong className="text-[#8b2a18]">Dự báo 14–30 ngày tới:</strong>{' '}
-                  {fortune.deepUnlock.next30Days}
-                </p>
-              </div>
-              <div className="rounded-xl border border-[#ebd9c8] bg-white/80 p-3.5 space-y-1.5">
-                <p className="font-bold text-[#8b2a18]">Gợi ý bước đi cụ thể:</p>
-                <ul className="list-disc pl-4 space-y-1">
-                  {fortune.deepUnlock.actionSteps.map((step, i) => (
-                    <li key={i}>{step}</li>
-                  ))}
-                </ul>
-              </div>
+            {/* Sequential Vertical Scroll Sections */}
+            <div className="divide-y divide-dashed divide-[#cfa03b]/70">
+              {scrollSections.map((sec) => {
+                const Icon = sec.icon;
+                const locked = isSectionLocked(sec.key);
+
+                return (
+                  <section key={sec.key} className="py-4 first:pt-1 last:pb-1">
+                    <div className="mb-2 flex items-center justify-between gap-2">
+                      <h3 className="flex items-center gap-2 font-serif text-sm sm:text-base font-bold text-[#4A101D]">
+                        <span className="grid h-6 w-6 shrink-0 place-items-center rounded-md bg-[#4A101D] text-[#E6BD72]">
+                          <Icon className="h-3.5 w-3.5" />
+                        </span>
+                        <span>
+                          {sec.numeral}. {sec.title}
+                        </span>
+                      </h3>
+
+                      {locked && (
+                        <span className="inline-flex items-center gap-1 rounded-full border border-[#cfa03b] bg-[#4A101D] px-2.5 py-0.5 text-[10px] font-bold text-[#fde7b0]">
+                          <Lock className="h-2.5 w-2.5" />
+                          <span>Niêm phong</span>
+                        </span>
+                      )}
+                    </div>
+
+                    {locked ? (
+                      <div className="rounded-xl border border-[#e3c699] bg-[#f8efe0]/85 p-3.5 space-y-2.5">
+                        <p className="text-xs leading-relaxed text-[#5c2a21] blur-[4px] select-none line-clamp-2">
+                          {sec.teaser}
+                        </p>
+                        <button
+                          type="button"
+                          onClick={onOpenUnlock}
+                          className="inline-flex items-center gap-1.5 rounded-full border border-[#cfa03b] bg-white px-3 py-1 text-[11px] font-extrabold text-[#8F1E32] shadow-sm hover:bg-[#4A101D] hover:text-[#FFF4E5] transition"
+                        >
+                          <Lock className="h-3 w-3" />
+                          <span>Gieo duyên để mở đọc mục này</span>
+                        </button>
+                      </div>
+                    ) : (
+                      sec.content
+                    )}
+                  </section>
+                );
+              })}
             </div>
-          ) : (
-            <div className="space-y-4">
-              {/* Blurred Teaser */}
-              <div className="relative rounded-xl border border-[#ead9be] bg-white/75 p-4 overflow-hidden">
-                <p className="text-xs sm:text-sm text-[#3d1a15] line-clamp-2 blur-[3px] select-none">
-                  {fortune.deepUnlock.rootCause} {fortune.deepUnlock.next30Days}
-                </p>
-                <div className="mt-2 flex items-center gap-2 text-[11px] font-semibold text-[#8b2a18]">
-                  <Sparkles className="h-3.5 w-3.5 text-[#cba135]" />
-                  <span>
-                    Nếu bạn cảm thấy quẻ trên đang chạm đúng tâm trạng của mình, có thể gieo duyên mở khóa phần giải mã chi tiết bên dưới.
+
+            {/* Deep Unlock / Donate Footer Seal */}
+            {(fortune.deepUnlock || (!isUnlocked && lockedCount > 0)) && (
+              <div className="rounded-2xl border-2 border-[#cfa03b]/80 bg-gradient-to-b from-[#fffdf8] to-[#f7ebd4] p-4 shadow-sm space-y-3">
+                <div className="flex items-center gap-2">
+                  <span className="grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-[#4A101D] text-[#E6BD72]">
+                    {isUnlocked || !isSectionLocked('deep') ? (
+                      <Unlock className="h-3.5 w-3.5" />
+                    ) : (
+                      <Lock className="h-3.5 w-3.5" />
+                    )}
                   </span>
+                  <div>
+                    <span className="block text-[10px] font-extrabold uppercase tracking-widest text-[#8F1E32]">
+                      {isUnlocked
+                        ? 'Đã mở khóa toàn bộ lá xăm'
+                        : `Còn ${lockedCount} phần luận giải đang niêm phong`}
+                    </span>
+                    <h4 className="font-serif text-sm font-bold text-[#4A101D]">
+                      Nút Thắt Gốc Rễ &amp; Dự Báo 30 Ngày Tới
+                    </h4>
+                  </div>
                 </div>
-              </div>
 
-              {/* Gentle Donate / Deep-Dive CTAs */}
-              <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
-                <button
-                  type="button"
-                  onClick={onOpenUnlock}
-                  className="flex-1 inline-flex items-center justify-center gap-2 rounded-full bg-gradient-to-r from-[#a33a24] via-[#8b2a18] to-[#6e1e12] px-5 py-3 text-xs sm:text-sm font-bold text-amber-50 shadow-temple-red transition hover:brightness-110 active:scale-[0.99]"
-                >
-                  <Sparkles className="h-4 w-4 text-amber-200" />
-                  <span>Bước tiếp · Gieo duyên mở khóa (từ 10.000đ)</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={onConsult1on1}
-                  className="inline-flex items-center justify-center gap-1.5 rounded-full border border-[#8b2a18]/40 bg-white px-5 py-3 text-xs sm:text-sm font-bold text-[#8b2a18] transition hover:bg-[#faeee9]"
-                >
-                  <MessageCircleHeart className="h-4 w-4" />
-                  <span>Đào sâu vấn đề qua Tarot 1:1</span>
-                </button>
+                {(isUnlocked || !isSectionLocked('deep')) && fortune.deepUnlock ? (
+                  <div className="space-y-2 text-xs leading-relaxed text-[#3d1a15]">
+                    <p>
+                      <strong className="text-[#8F1E32]">Gốc rễ:</strong>{' '}
+                      {fortune.deepUnlock.rootCause}
+                    </p>
+                    <p>
+                      <strong className="text-[#8F1E32]">30 ngày tới:</strong>{' '}
+                      {fortune.deepUnlock.next30Days}
+                    </p>
+                    <ul className="list-disc pl-4 space-y-0.5 text-[#5c2a21]">
+                      {fortune.deepUnlock.actionSteps.map((step, i) => (
+                        <li key={i}>{step}</li>
+                      ))}
+                    </ul>
+                  </div>
+                ) : (
+                  <div className="space-y-2.5">
+                    {fortune.deepUnlock && (
+                      <p className="text-xs text-[#3d1a15] blur-[4px] select-none line-clamp-2">
+                        {fortune.deepUnlock.rootCause} {fortune.deepUnlock.next30Days}
+                      </p>
+                    )}
+                    <button
+                      type="button"
+                      onClick={onOpenUnlock}
+                      className="flex w-full items-center justify-center gap-2 rounded-full bg-gradient-to-r from-[#8F1E32] via-[#781218] to-[#4A101D] px-4 py-2.5 text-xs font-extrabold text-[#FFF4E5] shadow-md hover:brightness-110 transition"
+                    >
+                      <Sparkles className="h-3.5 w-3.5 text-[#E6BD72]" />
+                      <span>Gieo duyên mở khóa đọc trọn vẹn (từ 10.000đ)</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={onConsult1on1}
+                      className="flex w-full items-center justify-center gap-1.5 rounded-full border border-[#8F1E32]/40 bg-white px-4 py-2 text-xs font-bold text-[#8F1E32] hover:bg-[#faeee9] transition"
+                    >
+                      <MessageCircleHeart className="h-3.5 w-3.5" />
+                      <span>Hỏi sâu 1:1 qua Tarot</span>
+                    </button>
+                  </div>
+                )}
               </div>
-            </div>
-          )}
+            )}
+
+            {/* Bottom Temple Seal */}
+            {!isSectionLocked('advice') && (
+              <div className="pt-1 text-center text-[11px] font-semibold text-[#7d564d]">
+                ✦ Con số linh ứng: <strong className="text-[#4A101D]">{fortune.numerology.luckyNumber}</strong> · Vận mệnh số{' '}
+                <strong className="text-[#4A101D]">{fortune.numerology.destinyNumber}</strong> ✦
+              </div>
+            )}
+          </div>
         </div>
-      )}
-
-      {/* Subtle Bottom Numerology Note */}
-      <div className="flex items-center justify-center gap-2 text-[11px] text-[#7d564d]">
-        <Sparkles className="h-3.5 w-3.5 text-[#cba135]" />
-        <span>
-          Con số linh ứng: <strong className="text-[#3d1a15]">{fortune.numerology.luckyNumber}</strong> · Vận mệnh số{' '}
-          <strong className="text-[#3d1a15]">{fortune.numerology.destinyNumber}</strong>
-        </span>
+        {/* Bottom Rolled Paper Curl Shadow */}
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-4 bg-gradient-to-t from-[#3b0a12]/15 to-transparent" />
       </div>
-    </section>
+
+      {/* Bottom Wooden/Gold Lacquer Roller (rides down locked directly to parchment bottom!) */}
+      <ScrollRoller position="bottom" />
+    </article>
   );
 };
