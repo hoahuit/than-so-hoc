@@ -1,9 +1,9 @@
 import React from 'react';
 
 interface FloatingBottomNavProps {
-  activeTab: 'home' | 'plans' | 'numerology' | 'saved';
+  activeTab: 'home' | 'xinkeo' | 'numerology' | 'saved';
   onHome: () => void;
-  onPlans: () => void;
+  onXinKeo: () => void;
   onQuickDraw: () => void;
   onNumerology: () => void;
   onSaved: () => void;
@@ -13,7 +13,7 @@ interface FloatingBottomNavProps {
 export const FloatingBottomNav: React.FC<FloatingBottomNavProps> = ({
   activeTab,
   onHome,
-  onPlans,
+  onXinKeo,
   onQuickDraw,
   onNumerology,
   onSaved,
@@ -35,13 +35,13 @@ export const FloatingBottomNav: React.FC<FloatingBottomNavProps> = ({
       </button>
 
       <button
-        onClick={onPlans}
+        onClick={onXinKeo}
         className={`flex flex-col items-center gap-0.5 py-0.5 text-[10px] font-semibold transition-colors ${
-          activeTab === 'plans' ? 'text-temple-800 font-bold' : 'text-ink-muted'
+          activeTab === 'xinkeo' ? 'text-temple-800 font-bold' : 'text-ink-muted'
         }`}
       >
-        <span className="font-jp text-base font-bold leading-none">吉</span>
-        <span>Chọn gói</span>
+        <span className="font-jp text-base font-bold leading-none">筊</span>
+        <span>Xin keo</span>
       </button>
 
       {/* Center Traditional Temple Vermilion Button "籤" */}

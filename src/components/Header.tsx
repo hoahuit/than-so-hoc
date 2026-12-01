@@ -6,6 +6,7 @@ interface HeaderProps {
   onOpenNumerology: () => void;
   onOpenSaved: () => void;
   onScrollToOmikuji: () => void;
+  onOpenXinKeo: () => void;
   onOpenTarotDraw: () => void;
   onOpenFortuneModal: () => void;
   savedCount: number;
@@ -13,12 +14,13 @@ interface HeaderProps {
   onToggleMusic: () => void;
 }
 
-type NavKey = 'home' | 'omikuji' | 'fortune' | 'numerology' | 'saved';
+type NavKey = 'home' | 'omikuji' | 'xinkeo' | 'fortune' | 'numerology' | 'saved';
 
 export const Header: React.FC<HeaderProps> = ({
   onOpenNumerology,
   onOpenSaved,
   onScrollToOmikuji,
+  onOpenXinKeo,
   onOpenFortuneModal,
   savedCount,
   musicOn,
@@ -61,6 +63,14 @@ export const Header: React.FC<HeaderProps> = ({
       action: () => {
         setActiveNav('omikuji');
         onScrollToOmikuji();
+      },
+    },
+    {
+      key: 'xinkeo',
+      label: 'Xin keo',
+      action: () => {
+        setActiveNav('xinkeo');
+        onOpenXinKeo();
       },
     },
     {

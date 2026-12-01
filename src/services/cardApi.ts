@@ -1,18 +1,22 @@
 import {
+  MAJOR_ARCANA,
   THREE_CARD_POSITIONS,
   type TarotCard,
   type DrawnTarotCard,
 } from '../data/tarotData';
-import type {
-  FortuneLockSection,
-  FortuneRank,
-  KanjiRank,
-  OmikujiFortune,
-  PlanType,
+import {
+  OMIKUJI_DATABASE,
+  type FortuneLockSection,
+  type FortuneRank,
+  type KanjiRank,
+  type OmikujiFortune,
+  type PlanType,
 } from '../data/omikujiData';
-import type {
-  DailyFortuneInfo,
-  NumerologyProfile,
+import {
+  getDailyFortune,
+  calculateNumerology,
+  type DailyFortuneInfo,
+  type NumerologyProfile,
 } from '../data/numerologyData';
 
 export type ResultOrientation = 'UPRIGHT' | 'REVERSED' | 'GENERAL';
@@ -160,6 +164,16 @@ export interface CreateCardResultInput {
 export type UpdateCardResultInput = Partial<CreateCardResultInput>;
 
 const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL ?? '').replace(/\/$/, '');
+const USE_MOCK_DATA = import.meta.env.VITE_USE_MOCK_DATA === 'true';
+
+function shufflePool<T>(items: readonly T[]): T[] {
+  const pool = [...items];
+  for (let i = pool.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [pool[i], pool[j]] = [pool[j], pool[i]];
+  }
+  return pool;
+}
 
 function buildUrl(
   path: string,
@@ -361,60 +375,85 @@ export function mapApiCardToTarotCard(card: ApiCard): TarotCard | null {
   };
 }
 
-export async function fetchTarotDeckFromApi(count: number = 10): Promise<TarotCard[]> {
-  const res = await cardsApi.list({
-    cardTypeCode: 'TAROT_MAJOR',
-    isActive: true,
-    includeResults: true,
-    limit: 100,
-  });
-
-  const mapped = res.items
-    .map(mapApiCardToTarotCard)
-    .filter((c): c is TarotCard => c !== null);
-
-  if (mapped.length === 0) {
-    throw new Error('Chưa có lá bài Tarot nào trong cơ sở dữ liệu API.');
-  }
-
-  const pool = [...mapped];
-  for (let i = pool.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [pool[i], pool[j]] = [pool[j], pool[i]];
-  }
-
+function getMockTarotDeck(count: number = 10): TarotCard[] {
+  const pool = shufflePool(MAJOR_ARCANA);
   return pool.slice(0, Math.min(count, pool.length));
+}
+
+export async function fetchTarotDeckFromApi(count: number = 10): Promise<TarotCard[]> {
+  if (USE_MOCK_DATA) {
+    return getMockTarotDeck(count);
+  }
+
+  try {
+    const res = await cardsApi.list({
+      cardTypeCode: 'TAROT_MAJOR',
+      isActive: true,
+      includeResults: true,
+      limit: 100,
+    });
+
+    const mapped = res.items
+      .map(mapApiCardToTarotCard)
+      .filter((c): c is TarotCard => c !== null);
+
+    if (mapped.length === 0) {
+      return getMockTarotDeck(count);
+    }
+
+    const pool = shufflePool(mapped);
+    return pool.slice(0, Math.min(count, pool.length));
+  } catch {
+    return getMockTarotDeck(count);
+  }
+}
+
+function drawMockTarotSpread(count: 1 | 3, allowReversed: boolean = true): DrawnTarotCard[] {
+  const picked = shufflePool(MAJOR_ARCANA).slice(0, count);
+  return picked.map((card, idx) => ({
+    card,
+    isReversed: allowReversed ? Math.random() < 0.35 : false,
+    positionLabel: count === 3 ? THREE_CARD_POSITIONS[idx] : undefined,
+  }));
 }
 
 export async function drawTarotSpreadFromApi(
   count: 1 | 3,
   allowReversed: boolean = true
 ): Promise<DrawnTarotCard[]> {
-  const res = await cardsApi.draw({
-    cardTypeCode: 'TAROT_MAJOR',
-    count,
-    allowReversed,
-  });
-
-  const drawn = res.items
-    .map((item, idx): DrawnTarotCard | null => {
-      const card = mapApiCardToTarotCard({
-        ...item.card,
-        results: item.result ? [item.result] : [],
-      });
-      if (!card) return null;
-      return {
-        card,
-        isReversed: item.isReversed,
-        positionLabel: count === 3 ? THREE_CARD_POSITIONS[idx] : undefined,
-      };
-    })
-    .filter((x): x is DrawnTarotCard => x !== null);
-
-  if (drawn.length === 0) {
-    throw new Error('Không rút được lá Tarot từ API.');
+  if (USE_MOCK_DATA) {
+    return drawMockTarotSpread(count, allowReversed);
   }
-  return drawn;
+
+  try {
+    const res = await cardsApi.draw({
+      cardTypeCode: 'TAROT_MAJOR',
+      count,
+      allowReversed,
+    });
+
+    const drawn = res.items
+      .map((item, idx): DrawnTarotCard | null => {
+        const card = mapApiCardToTarotCard({
+          ...item.card,
+          results: item.result ? [item.result] : [],
+        });
+        if (!card) return null;
+        return {
+          card,
+          isReversed: item.isReversed,
+          positionLabel: count === 3 ? THREE_CARD_POSITIONS[idx] : undefined,
+        };
+      })
+      .filter((x): x is DrawnTarotCard => x !== null);
+
+    if (drawn.length === 0) {
+      return drawMockTarotSpread(count, allowReversed);
+    }
+    return drawn;
+  } catch {
+    return drawMockTarotSpread(count, allowReversed);
+  }
 }
 
 const VALID_RANKS: FortuneRank[] = ['Đại Cát', 'Thượng Cát', 'Trung Cát', 'Tiểu Cát', 'Bình An'];
@@ -517,39 +556,71 @@ export function mapApiCardToOmikujiFortune(
   };
 }
 
-export async function drawOmikujiFortuneFromApi(plan: PlanType = 'mini'): Promise<OmikujiFortune> {
-  const res = await cardsApi.list({
-    cardTypeCode: 'OMIKUJI_STICK',
-    isActive: true,
-    includeResults: true,
-    limit: 100,
-  });
-
-  const mapped = res.items
-    .map((card) => mapApiCardToOmikujiFortune(card, plan))
-    .filter((f): f is OmikujiFortune => f !== null);
-
-  if (mapped.length === 0) {
-    throw new Error('Chưa có quẻ xăm Omikuji nào trong cơ sở dữ liệu API.');
-  }
-
-  const matchingPlan = mapped.filter(
+function drawMockOmikujiFortune(plan: PlanType = 'mini'): OmikujiFortune {
+  const matchingPlan = OMIKUJI_DATABASE.filter(
     (f) => f.suitablePlans.length === 0 || f.suitablePlans.includes(plan)
   );
-  const pool = matchingPlan.length > 0 ? matchingPlan : mapped;
+  const pool = matchingPlan.length > 0 ? matchingPlan : OMIKUJI_DATABASE;
   return pool[Math.floor(Math.random() * pool.length)];
 }
 
+export async function drawOmikujiFortuneFromApi(plan: PlanType = 'mini'): Promise<OmikujiFortune> {
+  if (USE_MOCK_DATA) {
+    return drawMockOmikujiFortune(plan);
+  }
+
+  try {
+    const res = await cardsApi.list({
+      cardTypeCode: 'OMIKUJI_STICK',
+      isActive: true,
+      includeResults: true,
+      limit: 100,
+    });
+
+    const mapped = res.items
+      .map((card) => mapApiCardToOmikujiFortune(card, plan))
+      .filter((f): f is OmikujiFortune => f !== null);
+
+    if (mapped.length === 0) {
+      return drawMockOmikujiFortune(plan);
+    }
+
+    const matchingPlan = mapped.filter(
+      (f) => f.suitablePlans.length === 0 || f.suitablePlans.includes(plan)
+    );
+    const pool = matchingPlan.length > 0 ? matchingPlan : mapped;
+    return pool[Math.floor(Math.random() * pool.length)];
+  } catch {
+    return drawMockOmikujiFortune(plan);
+  }
+}
+
 export async function fetchDailyLuckyFromApi(date: Date): Promise<DailyFortuneInfo> {
-  const yyyy = date.getFullYear();
-  const mm = String(date.getMonth() + 1).padStart(2, '0');
-  const dd = String(date.getDate()).padStart(2, '0');
-  return cardsApi.dailyLucky(`${yyyy}-${mm}-${dd}`);
+  if (USE_MOCK_DATA) {
+    return getDailyFortune(date);
+  }
+
+  try {
+    const yyyy = date.getFullYear();
+    const mm = String(date.getMonth() + 1).padStart(2, '0');
+    const dd = String(date.getDate()).padStart(2, '0');
+    return await cardsApi.dailyLucky(`${yyyy}-${mm}-${dd}`);
+  } catch {
+    return getDailyFortune(date);
+  }
 }
 
 export async function calculateNumerologyFromApi(
   name: string,
   birthDate: string
 ): Promise<NumerologyProfile> {
-  return cardsApi.numerology(name, birthDate);
+  if (USE_MOCK_DATA) {
+    return calculateNumerology(name, birthDate);
+  }
+
+  try {
+    return await cardsApi.numerology(name, birthDate);
+  } catch {
+    return calculateNumerology(name, birthDate);
+  }
 }

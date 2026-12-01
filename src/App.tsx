@@ -10,6 +10,7 @@ import { JapaneseBackdropDecor } from './components/JapaneseBackdropDecor';
 import { type SavedFortuneEntry } from './components/SavedFortunesDrawer';
 import { FloatingBottomNav } from './components/FloatingBottomNav';
 import { SealedFortuneIntro } from './components/SealedFortuneIntro';
+import { XinKeoSection } from './components/XinKeoSection';
 import { type OmikujiFortune, type PlanType } from './data/omikujiData';
 import type { DrawnTarotCard } from './data/tarotData';
 import { drawOmikujiFortuneFromApi } from './services/cardApi';
@@ -79,7 +80,7 @@ export function App() {
     currentDrawKey && unlockedDrawKeys.includes(currentDrawKey)
   );
 
-  const [activeMobileTab, setActiveMobileTab] = useState<'home' | 'plans' | 'numerology' | 'saved'>('home');
+  const [activeMobileTab, setActiveMobileTab] = useState<'home' | 'xinkeo' | 'numerology' | 'saved'>('home');
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
   const [savedFortunes, setSavedFortunes] = useState<SavedFortuneEntry[]>(() => {
@@ -309,6 +310,7 @@ export function App() {
         onOpenNumerology={() => setIsNumerologyOpen(true)}
         onOpenSaved={() => setIsSavedOpen(true)}
         onScrollToOmikuji={() => scrollToElement('hero-omikuji-section')}
+        onOpenXinKeo={() => scrollToElement('xin-keo-section')}
         onOpenTarotDraw={() => scrollToElement('tarot-section')}
         onOpenFortuneModal={() => {
           setFlipVersion((prev) => prev + 1);
@@ -363,6 +365,9 @@ export function App() {
         </div>
       </main>
 
+      {/* ================= 2.5. XIN KEO ÂM DƯƠNG SECTION ================= */}
+      <XinKeoSection />
+
       {/* ================= 3. FULL-SCREEN TAROT SECTION ================= */}
       <div id="tarot-section" className="relative z-20 w-full pb-24 md:pb-0">
         <Suspense fallback={null}>
@@ -401,9 +406,9 @@ export function App() {
           setActiveMobileTab('home');
           window.scrollTo({ top: 0, behavior: 'smooth' });
         }}
-        onPlans={() => {
-          setActiveMobileTab('plans');
-          scrollToElement('plans-section');
+        onXinKeo={() => {
+          setActiveMobileTab('xinkeo');
+          scrollToElement('xin-keo-section');
         }}
         onQuickDraw={() => {
           triggerHeroDraw();
