@@ -364,7 +364,115 @@
   animation: omikujiContentReveal 1.35s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
+/* ===================== XIN KEO · XIN LOC AMBIENT ANIMATIONS ===================== */
+@keyframes keoLanternSway {
+  0%, 100% {
+    transform: rotate(-2.5deg);
+  }
+  50% {
+    transform: rotate(2.5deg);
+  }
+}
+
+@keyframes keoSmokeRise {
+  0% {
+    transform: translate3d(0, 6px, 0) scaleX(0.95);
+    opacity: 0;
+  }
+  20% {
+    opacity: 0.72;
+  }
+  65% {
+    transform: translate3d(-4px, -16px, 0) scaleX(1.08);
+    opacity: 0.42;
+  }
+  100% {
+    transform: translate3d(3px, -34px, 0) scaleX(1.18);
+    opacity: 0;
+  }
+}
+
+@keyframes keoPetalFall {
+  0% {
+    transform: translate3d(0, -10px, 0) rotate(0deg);
+    opacity: 0;
+  }
+  12% {
+    opacity: 0.72;
+  }
+  55% {
+    transform: translate3d(-18px, 145px, 0) rotate(135deg);
+    opacity: 0.65;
+  }
+  100% {
+    transform: translate3d(14px, 310px, 0) rotate(280deg);
+    opacity: 0;
+  }
+}
+
+@keyframes keoCtaGlow {
+  0%, 100% {
+    box-shadow: 0 0 18px rgba(165, 30, 23, 0.55), 0 0 34px rgba(217, 166, 90, 0.2);
+  }
+  50% {
+    box-shadow: 0 0 28px rgba(165, 30, 23, 0.78), 0 0 48px rgba(217, 166, 90, 0.38);
+  }
+}
+
+@keyframes keoScreenFade {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.keo-lantern-sway-left {
+  transform-origin: top center;
+  animation: keoLanternSway 4.8s ease-in-out infinite;
+}
+
+.keo-lantern-sway-right {
+  transform-origin: top center;
+  animation: keoLanternSway 5.2s ease-in-out infinite reverse;
+}
+
+.keo-smoke-1 {
+  animation: keoSmokeRise 4.4s ease-in-out infinite;
+}
+
+.keo-smoke-2 {
+  animation: keoSmokeRise 5.2s ease-in-out infinite 1.1s;
+}
+
+.keo-smoke-3 {
+  animation: keoSmokeRise 4.8s ease-in-out infinite 2.2s;
+}
+
+.keo-petal-fall {
+  animation: keoPetalFall 10s linear infinite;
+}
+
+.keo-cta-glow {
+  animation: keoCtaGlow 3.2s ease-in-out infinite;
+}
+
+.keo-screen-enter {
+  animation: keoScreenFade 0.28s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .keo-lantern-sway-left,
+  .keo-lantern-sway-right,
+  .keo-smoke-1,
+  .keo-smoke-2,
+  .keo-smoke-3,
+  .keo-petal-fall,
+  .keo-cta-glow,
+  .keo-screen-enter,
   .animate-scroll-unroll,
   .animate-scroll-content,
   .animate-halo-pulse,

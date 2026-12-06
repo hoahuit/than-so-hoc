@@ -140,7 +140,7 @@ export const HeroOmikujiSection: React.FC<HeroOmikujiSectionProps> = ({
   return (
     <section
       id="hero-omikuji-section"
-      className="relative h-[100dvh] min-h-[600px] w-full overflow-hidden bg-[#0d0307]"
+      className="relative h-[100dvh] min-h-[600px] w-full overflow-hidden bg-[#f5eae4]"
     >
       {/* ================= FULL-SCREEN 3D & BACKDROP STAGE ================= */}
       <div className="absolute inset-0 h-full w-full overflow-hidden">
@@ -151,16 +151,16 @@ export const HeroOmikujiSection: React.FC<HeroOmikujiSectionProps> = ({
           }`}
         >
           <img
-            src="/images/shrine-backdrop-aaa.jpg"
+            src="/images/shrine-backdrop-bright.jpg"
             alt="Thần điện Kami no Sū"
             fetchPriority="high"
-            className="h-full w-full object-cover object-center brightness-[0.85]"
+            className="h-full w-full object-cover object-center"
           />
           <div className="absolute inset-0 flex items-center justify-center">
             <img
               src="/images/omikuji-box.png"
               alt="Hũ xăm Omikuji"
-              className="h-60 sm:h-72 md:h-80 w-auto object-contain drop-shadow-[0_18px_36px_rgba(0,0,0,0.85)] animate-float"
+              className="h-60 sm:h-72 md:h-80 w-auto object-contain drop-shadow-[0_18px_36px_rgba(90,22,12,0.45)] animate-float"
             />
           </div>
         </div>
@@ -182,8 +182,9 @@ export const HeroOmikujiSection: React.FC<HeroOmikujiSectionProps> = ({
           </Suspense>
         </div>
 
-        {/* Subtle Edge Vignette */}
-        <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#0b0206]/80 via-transparent to-[#0b0206]/40" />
+        {/* Subtle Top/Bottom Edge Scrim Only (keeps center bright & luminous) */}
+        <div className="pointer-events-none absolute inset-x-0 top-0 h-28 bg-gradient-to-b from-[#3b0d07]/60 to-transparent" />
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-52 bg-gradient-to-t from-[#1f0a06]/78 via-[#1f0a06]/35 to-transparent" />
 
         {/* Skip Intro Button */}
         {sceneReady && !isIntroComplete && (

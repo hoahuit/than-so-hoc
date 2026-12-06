@@ -405,6 +405,91 @@ class ShrineAudioEngine {
       // Ignore
     }
   }
+
+  // Subtle upward toss whoosh & light wooden click when launching Jiaobei blocks
+  playKeoToss() {
+    if (!this.enabled) return;
+    try {
+      this.initCtx();
+      if (!this.ctx) return;
+
+      const now = this.ctx.currentTime;
+
+      // Soft wood clack as blocks leave the hands
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      const filter = this.ctx.createBiquadFilter();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(520, now);
+      osc.frequency.exponentialRampToValueAtTime(190, now + 0.055);
+
+      filter.type = 'bandpass';
+      filter.frequency.setValueAtTime(850, now);
+      filter.Q.setValueAtTime(3.2, now);
+
+      gain.gain.setValueAtTime(0.24, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.075);
+
+      osc.connect(filter);
+      filter.connect(gain);
+      gain.connect(this.ctx.destination);
+      osc.start(now);
+      osc.stop(now + 0.085);
+    } catch {
+      // Ignore
+    }
+  }
+
+  // Crisp hardwood-on-altar impact clack (supports variable bounce intensity)
+  playKeoImpact(intensity = 1, pitchOffset = 0) {
+    if (!this.enabled) return;
+    try {
+      this.initCtx();
+      if (!this.ctx) return;
+
+      const now = this.ctx.currentTime;
+      const vol = Math.min(1, Math.max(0.15, intensity));
+
+      // Primary hollow hardwood resonance
+      const bodyOsc = this.ctx.createOscillator();
+      const bodyGain = this.ctx.createGain();
+      const bodyFilter = this.ctx.createBiquadFilter();
+
+      bodyOsc.type = 'triangle';
+      bodyOsc.frequency.setValueAtTime(420 + pitchOffset, now);
+      bodyOsc.frequency.exponentialRampToValueAtTime(135 + pitchOffset * 0.3, now + 0.075);
+
+      bodyFilter.type = 'bandpass';
+      bodyFilter.frequency.setValueAtTime(760 + pitchOffset, now);
+      bodyFilter.Q.setValueAtTime(4.5, now);
+
+      bodyGain.gain.setValueAtTime(0.45 * vol, now);
+      bodyGain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+
+      bodyOsc.connect(bodyFilter);
+      bodyFilter.connect(bodyGain);
+      bodyGain.connect(this.ctx.destination);
+      bodyOsc.start(now);
+      bodyOsc.stop(now + 0.1);
+
+      // Sharp surface transient click
+      const clickOsc = this.ctx.createOscillator();
+      const clickGain = this.ctx.createGain();
+      clickOsc.type = 'sine';
+      clickOsc.frequency.setValueAtTime(1250 + pitchOffset * 1.4, now);
+      clickOsc.frequency.exponentialRampToValueAtTime(340, now + 0.028);
+
+      clickGain.gain.setValueAtTime(0.28 * vol, now);
+      clickGain.gain.exponentialRampToValueAtTime(0.001, now + 0.032);
+
+      clickOsc.connect(clickGain);
+      clickGain.connect(this.ctx.destination);
+      clickOsc.start(now);
+      clickOsc.stop(now + 0.04);
+    } catch {
+      // Ignore
+    }
+  }
 }
 
 export const shrineAudio = new ShrineAudioEngine();

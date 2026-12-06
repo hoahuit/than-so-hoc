@@ -5,23 +5,29 @@ export type KeoTopic = 'general' | 'love' | 'career' | 'wealth' | 'peace';
 export interface KeoTopicOption {
   id: KeoTopic;
   label: string;
-  kanji: string;
-  shortDesc: string;
+  hanzi: string;
   sampleWish: string;
 }
 
 export interface KeoOutcomeMeta {
   type: KeoOutcomeType;
-  title: string;
-  subtitle: string;
+  /** Short traditional name e.g. "Thánh Bôi" */
+  shortTitle: string;
+  /** Display title with Hanzi e.g. "Thánh Bôi – 圣杯" */
+  displayTitle: string;
+  /** Hanzi script matching specification */
   kanji: string;
-  badge: string;
+  /** Result tag from specification e.g. "Được chấp thuận." */
+  resultLabel: string;
+  /** Short description from specification */
+  shortDesc: string;
+  /** Detailed verdict */
   verdict: string;
   generalMeaning: string;
   advice: string;
   nextStep: string;
-  badgeClass: string;
-  accentClass: string;
+  /** Canonical pair of block faces representing this outcome */
+  previewFaces: [KeoFace, KeoFace];
 }
 
 export interface XinKeoThrowResult {
@@ -34,163 +40,181 @@ export interface XinKeoThrowResult {
   attempt: number;
   topicMessage: string;
   timestamp: string;
+  dateLabel: string;
+  createdAt: number;
+  saved?: boolean;
+}
+
+export interface SavedPrayer {
+  id: string;
+  title: string;
+  content: string;
+  topic: KeoTopic;
+  createdAt: number;
+  updatedAt: number;
+}
+
+export interface SpiritualNote {
+  id: string;
+  title: string;
+  content: string;
+  createdAt: number;
+  updatedAt: number;
 }
 
 export const KEO_TOPICS: KeoTopicOption[] = [
   {
     id: 'general',
-    label: 'Tổng Quan',
-    kanji: '神意',
-    shortDesc: 'Hỏi ý trời cho dự định sắp tới',
-    sampleWish: 'Xin hỏi việc con đang ấp ủ có thuận duyên để tiến hành lúc này không?',
-  },
-  {
-    id: 'love',
-    label: 'Tình Duyên',
-    kanji: '縁結',
-    shortDesc: 'Hỏi về nhân duyên & kết nối',
-    sampleWish: 'Xin hỏi mối duyên hiện tại có nên tiếp tục mở lòng và tiến thêm một bước?',
-  },
-  {
-    id: 'career',
-    label: 'Công Việc',
-    kanji: '仕事',
-    shortDesc: 'Chuyển việc, dự án, thi cử',
-    sampleWish: 'Xin hỏi hướng đi sự nghiệp sắp tới có phải lựa chọn đúng đắn cho con không?',
+    label: 'Hỏi Việc',
+    hanzi: '問事',
+    sampleWish: 'Con thành tâm xin hỏi dự định sắp tới có thuận duyên để tiến hành không?',
   },
   {
     id: 'wealth',
-    label: 'Tài Lộc',
-    kanji: '金運',
-    shortDesc: 'Kinh doanh, đầu tư, cầu tài',
-    sampleWish: 'Xin hỏi kế hoạch tài chính hoặc hợp tác này có mang lại hanh thông không?',
+    label: 'Xin Lộc',
+    hanzi: '求財',
+    sampleWish: 'Con xin cầu tài lộc hanh thông, công việc kinh doanh thuận buồm xuôi gió.',
+  },
+  {
+    id: 'career',
+    label: 'Công Danh',
+    hanzi: '功名',
+    sampleWish: 'Con xin hỏi con đường sự nghiệp, thi cử sắp tới có gặp quý nhân phù trợ?',
+  },
+  {
+    id: 'love',
+    label: 'Nhân Duyên',
+    hanzi: '姻緣',
+    sampleWish: 'Con xin hỏi mối nhân duyên hiện tại có được hòa hợp, bền lâu hay chăng?',
   },
   {
     id: 'peace',
     label: 'Gia Đạo',
-    kanji: '家内',
-    shortDesc: 'Bình an, sức khỏe, tâm tĩnh',
-    sampleWish: 'Xin cầu gia đạo bình an, tâm trí sáng suốt vượt qua giai đoạn trăn trở.',
+    hanzi: '平安',
+    sampleWish: 'Con thành tâm cầu gia đạo bình an, sức khỏe dồi dào, tâm trí sáng suốt.',
   },
 ];
 
 export const KEO_OUTCOMES: Record<KeoOutcomeType, KeoOutcomeMeta> = {
-  thuan: {
-    type: 'thuan',
-    title: 'Nhất Âm Nhất Dương · Keo Thuận',
-    subtitle: 'Thánh Bôi (聖筊) — Âm Dương Hòa Hợp',
-    kanji: '聖筊',
-    badge: 'ĐƯỢC KEO · THUẬN DUYÊN',
-    verdict: 'Thần linh chứng giám & gật đầu thuận ý',
-    generalMeaning:
-      'Một mảnh sấp (Âm) và một mảnh ngửa (Dương) tượng trưng cho sự cân bằng Âm Dương. Điều bạn đang thầm khấn đã chạm đúng nhịp thiên thời — con đường phía trước có ánh sáng dẫn lối.',
-    advice:
-      'Bạn có thể an tâm bắt tay vào thực hiện từng bước. Hãy giữ tâm thế khiêm nhường, làm việc chỉn chu để giữ trọn phúc khí của quẻ keo thuận.',
-    nextStep: 'Không cần xin lại thêm lần nữa; hãy ghi nhớ lời khấn và hành động trong 7 ngày tới.',
-    badgeClass: 'border-amber-400 bg-amber-50 text-amber-800',
-    accentClass: 'from-temple-800 via-temple-700 to-amber-700',
-  },
   cuoi: {
     type: 'cuoi',
-    title: 'Song Dương · Keo Cười',
-    subtitle: 'Tiếu Bôi (笑筊) — Hai Mặt Ngửa',
-    kanji: '笑筊',
-    badge: 'KEO CƯỜI · CẦN LÀM RÕ TÂM Ý',
-    verdict: 'Thần linh mỉm cười — câu trả lời vốn đã nằm trong lòng bạn',
+    shortTitle: 'Tiếu Bôi',
+    displayTitle: 'Tiếu Bôi – 笑杯',
+    kanji: '笑杯',
+    resultLabel: 'Chưa linh ứng',
+    shortDesc: 'Xin lại, chưa có câu trả lời.',
+    verdict: 'Hai mặt phẳng cùng ngửa — Chưa có câu trả lời dứt khoát',
     generalMeaning:
-      'Cả hai đồng keo cùng ngửa (Song Dương) mang ý nghĩa hoan hỷ nhưng chưa chốt quyết định. Thường xuất hiện khi lời khấn còn chung chung, bạn đang hỏi điều mình đã biết rõ, hoặc chưa thực sự tin vào lựa chọn của chính mình.',
+      'Hai miếng đồng keo cùng ngửa mặt phẳng (Song Dương) gọi là Tiếu Bôi. Thần linh mỉm cười trước lời khấn, thường vì câu hỏi còn chung chung hoặc lòng bạn đã có sẵn câu trả lời.',
     advice:
-      'Hãy hít một hơi sâu, thu gọn câu hỏi thành một ý thật cụ thể (nên làm hay chưa nên làm ngay lúc này) rồi thành tâm gieo lại keo.',
-    nextStep: 'Bạn có thể làm rõ lại điều khấn và xin lại (tối đa 3 keo trong một lần cầu).',
-    badgeClass: 'border-brass-400 bg-brass-50 text-brass-800',
-    accentClass: 'from-amber-600 via-brass-600 to-temple-700',
+      'Hãy hít thở sâu, giữ tâm tĩnh và thu gọn lời nguyện thật rõ ràng, cụ thể vào một việc duy nhất rồi gieo lại keo.',
+    nextStep: 'Thành tâm khấn lại rõ ý hơn và gieo tiếp để xin tín hiệu dứt khoát.',
+    previewFaces: ['duong', 'duong'],
+  },
+  thuan: {
+    type: 'thuan',
+    shortTitle: 'Thánh Bôi',
+    displayTitle: 'Thánh Bôi – 圣杯',
+    kanji: '圣杯',
+    resultLabel: 'Được chấp thuận',
+    shortDesc: 'Điềm lành, có thể tiến hành.',
+    verdict: 'Một đồng cong úp, một đồng phẳng ngửa — Âm Dương hòa hợp',
+    generalMeaning:
+      'Một đồng keo úp mặt cong (Âm) và một đồng keo ngửa mặt phẳng (Dương) tạo thế Âm Dương tương giao. Đây là Thánh Bôi — điềm lành xác nhận lời khấn đã được chứng giám.',
+    advice:
+      'Bạn có thể an tâm bắt đầu hoặc tiến hành dự định đã khấn. Hãy giữ lòng thiện lương, làm việc chỉn chu để giữ trọn cát khí.',
+    nextStep: 'Không cần xin thêm cho cùng một việc; có thể lưu kết quả để ghi nhớ ngày lành.',
+    previewFaces: ['am', 'duong'],
   },
   am: {
     type: 'am',
-    title: 'Song Âm · Keo Úp',
-    subtitle: 'Âm Bôi (陰筊) — Hai Mặt Sấp',
-    kanji: '陰筊',
-    badge: 'CHƯA ĐƯỢC KEO · TẠM DỪNG QUAN SÁT',
-    verdict: 'Chưa phải thời điểm thuận lợi để cưỡng cầu',
+    shortTitle: 'Âm Bôi',
+    displayTitle: 'Âm Bôi – 阴杯',
+    kanji: '阴杯',
+    resultLabel: 'Chưa thuận',
+    shortDesc: 'Không nên, hãy cân nhắc lại.',
+    verdict: 'Hai mặt cong cùng úp — Thời cơ chưa chín muồi',
     generalMeaning:
-      'Hai mảnh keo cùng úp (Song Âm) là lời nhắc nhẹ nhàng nhưng dứt khoát: việc này còn ẩn số chưa lộ rõ, hoặc tâm thế hiện tại của bạn đang vội vã, dễ gặp trắc trở nếu ép tiến hành ngay.',
+      'Cả hai miếng đồng keo cùng úp mặt cong (Song Âm) gọi là Âm Bôi. Đây là lời nhắc nhẹ nhàng nhưng rõ ràng rằng sự việc hiện tại chưa thuận lợi hoặc còn ẩn số chưa tường minh.',
     advice:
-      'Đừng buồn hay lo lắng — "chưa được keo" chính là một sự bảo vệ giúp bạn tránh bước hụt. Hãy tạm hoãn quyết định lớn, rà soát lại thông tin và chờ thời điểm tĩnh tâm hơn.',
-    nextStep: 'Nếu vẫn còn băn khoăn, bạn có thể xin lại tối đa đủ 3 keo hoặc chuyển sang rút quẻ Omikuji để xem chi tiết căn nguyên.',
-    badgeClass: 'border-temple-300 bg-temple-50 text-temple-900',
-    accentClass: 'from-stone-700 via-temple-900 to-stone-800',
+      'Không nên nóng vội cưỡng cầu. Hãy tạm hoãn quyết định quan trọng, rà soát kỹ các điều kiện thực tế và chờ thời điểm tĩnh tâm hơn.',
+    nextStep: 'Bạn có thể cân nhắc lại phương án hoặc nghỉ ngơi rồi thành tâm xin keo vào dịp khác.',
+    previewFaces: ['am', 'am'],
   },
 };
+
+/** Ordered list matching the 3 rows required on Home Screen */
+export const HOME_OUTCOME_ORDER: KeoOutcomeType[] = ['cuoi', 'thuan', 'am'];
 
 const TOPIC_INTERPRETATIONS: Record<KeoTopic, Record<KeoOutcomeType, string[]>> = {
   general: {
     thuan: [
-      'Thiên thời và nhân tâm đang đồng điệu. Dự định của bạn có nền tảng vững để khởi sự ngay từ bước nhỏ nhất.',
-      'Nút thắt khiến bạn băn khoăn suốt mấy ngày qua sắp tự mở nhờ một sự trùng hợp hoặc quý nhân gợi ý.',
+      'Thiên thời và nhân tâm đang hòa hợp. Dự định bạn đang ấp ủ có nền tảng vững để khởi sự thuận lợi.',
+      'Những băn khoăn trong lòng sắp được tháo gỡ nhờ sự sáng suốt và cơ duyên đúng lúc.',
     ],
     cuoi: [
-      'Bạn đang hỏi điều mà trực giác bên trong đã sớm có đáp án. Đừng quá cầu toàn — hãy chọn phương án khiến lòng nhẹ nhất.',
-      'Lời khấn còn hơi rộng; hãy chốt rõ thời điểm (ví dụ: trong tháng này) rồi xin lại keo để thấy tín hiệu dứt khoát.',
+      'Lời khấn còn hơi rộng nên tín hiệu chưa chốt. Hãy thu gọn vào một lựa chọn cụ thể rồi xin lại.',
+      'Trực giác bên trong bạn vốn đã nghiêng về một hướng; hãy tĩnh tâm xác định lại điều mình thật sự mong muốn.',
     ],
     am: [
-      'Thời điểm này nên thủ hơn công. Việc bạn định làm có chi tiết chưa chín muồi, chậm lại vài nhịp sẽ tránh được sai sót.',
-      'Hãy lắng nghe lại cảm giác bất an nhỏ trong lòng; đừng vội ký kết hay hứa hẹn khi thông tin chưa đủ sáng.',
-    ],
-  },
-  love: {
-    thuan: [
-      'Duyên lành đang mở cửa. Sự chân thành và dịu dàng của bạn lúc này sẽ chạm tới trái tim đối phương một cách tự nhiên.',
-      'Khoảng cách hoặc hiểu lầm cũ có cơ hội được hóa giải nếu một trong hai chủ động mở lời bằng sự lắng nghe.',
-    ],
-    cuoi: [
-      'Cả hai còn chút e dè hoặc giữ sĩ diện nên tín hiệu chưa rõ ràng. Hãy thành thật với cảm xúc của mình trước khi hỏi ý trời.',
-      'Đừng thử lòng hay đoán ý quá nhiều; một cuộc trò chuyện thẳng thắn, nhẹ nhàng sẽ rõ hơn vạn lần suy đoán.',
-    ],
-    am: [
-      'Chưa nên ép câu trả lời hay tiến quá nhanh lúc này. Cả hai cần thêm không gian riêng để nhìn lại nhu cầu thật sự của mình.',
-      'Nếu đang phân vân giữa tiếp tục hay buông bớt kỳ vọng, quẻ khuyên bạn hãy ưu tiên giữ bình an cho chính mình trước.',
-    ],
-  },
-  career: {
-    thuan: [
-      'Hướng đi sự nghiệp bạn đang nhắm tới là đúng đắn. Hãy tự tin đề xuất ý tưởng, nộp hồ sơ hoặc bắt tay triển khai kế hoạch.',
-      'Nỗ lực âm thầm thời gian qua sắp được ghi nhận; đừng ngại nhận trách nhiệm mới vừa sức.',
-    ],
-    cuoi: [
-      'Bạn đang phân vân giữa hai lựa chọn gần tương đương nhau. Hãy đặt tiêu chí dài hạn lên trước thay vì chỉ nhìn lợi ích ngắn hạn.',
-      'Kế hoạch ổn nhưng cần thu gọn mục tiêu lại cho sắc nét hơn, rồi hãy gieo lại keo nếu còn lấn cấn.',
-    ],
-    am: [
-      'Khoan vội nhảy việc hoặc thay đổi cấu trúc lớn ngay tuần này. Hãy kiểm tra kỹ hợp đồng, con số và phương án dự phòng.',
-      'Có dấu hiệu quá tải ngầm; hãy củng cố nội lực và hoàn thành dứt điểm việc cũ trước khi mở mặt trận mới.',
+      'Thời điểm này nên thủ hơn công. Việc bạn định làm có chi tiết chưa chín muồi, chậm lại một nhịp sẽ an toàn hơn.',
+      'Khoan vội quyết định hay hứa hẹn ngay lúc này; hãy quan sát thêm tình hình trước khi bước tiếp.',
     ],
   },
   wealth: {
     thuan: [
-      'Tài khí lưu thông thuận lợi. Các khoản hợp tác minh bạch hoặc nguồn thu từ kỹ năng cá nhân có tín hiệu sinh lời tốt.',
-      'Cơ hội nhỏ nhưng chắc chắn đang đến gần; giữ chữ tín sẽ kéo theo dòng tiền bền vững.',
+      'Tài khí lưu thông thuận lợi. Các kế hoạch hợp tác minh bạch hoặc nguồn thu từ nỗ lực chân chính có dấu hiệu khởi sắc.',
+      'Cơ hội lộc nhỏ mà chắc đang đến gần; giữ chữ tín sẽ mở ra dòng tài lộc bền vững.',
     ],
     cuoi: [
-      'Lợi nhuận có thể đến nhưng chưa lớn như kỳ vọng ban đầu, hoặc bạn đang tính toán hơi nhiều phương án cùng lúc.',
-      'Hãy tách bạch giữa nhu cầu thực tế và tâm lý FOMO, sau đó hỏi lại một quyết định tài chính cụ thể.',
+      'Bạn đang tính toán nhiều phương án cùng lúc nên ý nguyện chưa quy tụ. Hãy hỏi riêng từng khoản việc cụ thể.',
+      'Cần tách bạch kỳ vọng nhất thời và giá trị thực tế trước khi xin lại keo cầu tài.',
     ],
     am: [
-      'Tuyệt đối tránh đầu tư theo cảm tính, vay mượn mạo hiểm hoặc tin vào lời hứa lợi nhuận cao bất thường trong giai đoạn này.',
-      'Giữ chặt dòng tiền mặt và cắt bớt chi tiêu phát sinh sẽ giúp bạn vững vàng hơn nhiều.',
+      'Tránh đầu tư theo cảm tính hoặc mạo hiểm nguồn vốn trong lúc này. Giữ vững nền tảng tài chính là thượng sách.',
+      'Chưa phải thời điểm thích hợp để mở rộng chi tiêu lớn; hãy chờ cơ hội rõ ràng hơn.',
+    ],
+  },
+  career: {
+    thuan: [
+      'Hướng đi công danh bạn chọn đang thuận lý. Hãy tự tin triển khai kế hoạch hoặc mạnh dạn nắm bắt cơ hội mới.',
+      'Công sức bền bỉ thời gian qua sắp được ghi nhận xứng đáng.',
+    ],
+    cuoi: [
+      'Bạn còn phân vân giữa hai ngã rẽ tương đương. Hãy đặt mục tiêu dài hạn lên trước rồi thành tâm hỏi lại.',
+      'Kế hoạch ổn nhưng cần chốt mốc thời gian rõ ràng hơn.',
+    ],
+    am: [
+      'Khoan vội thay đổi lớn về công việc trong thời gian ngắn trước mắt. Hãy củng cố nội lực và kiểm tra kỹ giấy tờ.',
+      'Đừng để áp lực thúc ép đưa ra quyết định vội vàng.',
+    ],
+  },
+  love: {
+    thuan: [
+      'Duyên lành đang mở lối. Sự chân thành và dịu dàng sẽ giúp hai người thấu hiểu và gắn kết sâu sắc hơn.',
+      'Những hiểu lầm cũ có cơ hội được hóa giải bằng một cuộc trò chuyện cởi mở.',
+    ],
+    cuoi: [
+      'Tình cảm còn chút e dè chưa nói hết thành lời. Hãy lắng nghe thật lòng mình trước khi hỏi lại.',
+      'Không cần đoán ý quá nhiều; sự chân thật nhẹ nhàng sẽ làm rõ mọi điều.',
+    ],
+    am: [
+      'Chưa nên thúc ép câu trả lời hay tiến quá vội. Cả hai cần thêm khoảng lặng để thấu hiểu nhau hơn.',
+      'Hãy ưu tiên giữ tâm bình an cho chính mình trước khi kỳ vọng vào sự thay đổi từ bên ngoài.',
     ],
   },
   peace: {
     thuan: [
-      'Gia đạo có quý nhân phù trợ, bầu không khí dần ấm áp và hòa thuận trở lại. Tâm an thì vạn sự tự khắc bình an.',
-      'Những lo âu về sức khỏe hay chuyện trong nhà đang đi qua giai đoạn căng thẳng nhất để bước vào nhịp hồi phục.',
+      'Gia đạo có phước lành che chở, không khí dần ấm áp và hòa thuận. Tâm an thì vạn sự tự khắc bình yên.',
+      'Những trăn trở gần đây đang đi qua giai đoạn căng thẳng nhất để bước vào nhịp hồi phục.',
     ],
     cuoi: [
-      'Mọi việc trong nhà thực chất không đáng ngại như bạn đang tự lo. Hãy bớt ôm đồm và chia sẻ gánh nặng với người thân.',
-      'Một buổi sum họp nhẹ nhàng hoặc cuộc gọi hỏi thăm sẽ giải tỏa phần lớn suy nghĩ nặng nề.',
+      'Mọi chuyện thực chất nhẹ nhàng hơn nỗi lo trong tâm trí bạn. Hãy chia sẻ với người thân để lòng thư thái.',
+      'Một lời hỏi thăm ân cần sẽ giúp gia đạo thêm ấm áp.',
     ],
     am: [
-      'Cần chú ý nghỉ ngơi, giữ nhịp sinh hoạt điều độ và tránh tranh cãi chuyện nhỏ trong gia đình khi mọi người đang mệt.',
-      'Hãy lùi một bước để giữ hòa khí; sự nhẫn nại lúc này chính là phước lành lớn nhất cho gia đạo.',
+      'Cần chú ý giữ gìn sức khỏe, nghỉ ngơi điều độ và nhẫn nại giữ hòa khí trong nhà.',
+      'Lùi một bước để giữ bình yên chính là phước đức lớn nhất lúc này.',
     ],
   },
 };
@@ -200,8 +224,6 @@ export function rollXinKeo(
   attempt: number,
   wish: string
 ): XinKeoThrowResult {
-  // Authentic two-block probability:
-  // Each block has 50% Âm, 50% Dương -> 50% Thuận (Âm+Dương), 25% Cười (Dương+Dương), 25% Âm (Âm+Âm)
   const leftBlock: KeoFace = Math.random() < 0.5 ? 'am' : 'duong';
   const rightBlock: KeoFace = Math.random() < 0.5 ? 'am' : 'duong';
 
@@ -216,9 +238,10 @@ export function rollXinKeo(
 
   const messages = TOPIC_INTERPRETATIONS[topic][outcome];
   const topicMessage = messages[Math.floor(Math.random() * messages.length)];
+  const now = new Date();
 
   return {
-    id: `keo-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+    id: `keo-${now.getTime()}-${Math.random().toString(36).slice(2, 6)}`,
     leftBlock,
     rightBlock,
     outcome,
@@ -226,9 +249,111 @@ export function rollXinKeo(
     wish: wish.trim() || KEO_TOPICS.find((t) => t.id === topic)?.sampleWish || '',
     attempt,
     topicMessage,
-    timestamp: new Date().toLocaleTimeString('vi-VN', {
+    timestamp: now.toLocaleTimeString('vi-VN', {
       hour: '2-digit',
       minute: '2-digit',
     }),
+    dateLabel: now.toLocaleDateString('vi-VN', {
+      day: '2-digit',
+      month: '2-digit',
+      year: 'numeric',
+    }),
+    createdAt: now.getTime(),
   };
+}
+
+const HISTORY_KEY = 'xin_keo_xin_loc_history_v2';
+const PRAYERS_KEY = 'xin_keo_xin_loc_prayers_v2';
+const NOTES_KEY = 'xin_keo_xin_loc_notes_v2';
+
+export const DEFAULT_PRAYERS: SavedPrayer[] = [
+  {
+    id: 'prayer-default-1',
+    title: 'Cầu bình an & hanh thông',
+    content: 'Con thành tâm kính lạy chư vị tôn thần, xin soi đường chỉ lối cho việc con sắp tiến hành được hanh thông, thuận lợi và bình an.',
+    topic: 'general',
+    createdAt: 1700000000000,
+    updatedAt: 1700000000000,
+  },
+  {
+    id: 'prayer-default-2',
+    title: 'Xin lộc buôn bán, tài lộc',
+    content: 'Kính xin bề trên gia hộ cho công việc làm ăn, tài lộc trong tháng tới được thuận buồm xuôi gió, gặp nhiều quý nhân.',
+    topic: 'wealth',
+    createdAt: 1700000001000,
+    updatedAt: 1700000001000,
+  },
+  {
+    id: 'prayer-default-3',
+    title: 'Cầu gia đạo yên ấm',
+    content: 'Con xin cầu cho gia đình trong ấm ngoài êm, cha mẹ và người thân đều mạnh khỏe, tai qua nạn khỏi.',
+    topic: 'peace',
+    createdAt: 1700000002000,
+    updatedAt: 1700000002000,
+  },
+];
+
+export const DEFAULT_NOTES: SpiritualNote[] = [
+  {
+    id: 'note-default-1',
+    title: 'Nghi thức trước khi xin keo',
+    content: 'Rửa tay sạch, giữ tâm tĩnh lặng, khấn rõ họ tên và một điều cầu xin cụ thể trước khi gieo đài keo.',
+    createdAt: 1700000000000,
+    updatedAt: 1700000000000,
+  },
+];
+
+export function loadKeoHistory(): XinKeoThrowResult[] {
+  try {
+    const raw = localStorage.getItem(HISTORY_KEY);
+    return raw ? (JSON.parse(raw) as XinKeoThrowResult[]) : [];
+  } catch {
+    return [];
+  }
+}
+
+export function saveKeoHistory(items: XinKeoThrowResult[]): void {
+  try {
+    localStorage.setItem(HISTORY_KEY, JSON.stringify(items.slice(0, 50)));
+  } catch {
+    // ignore storage quota errors
+  }
+}
+
+export function loadSavedPrayers(): SavedPrayer[] {
+  try {
+    const raw = localStorage.getItem(PRAYERS_KEY);
+    if (!raw) return DEFAULT_PRAYERS;
+    const parsed = JSON.parse(raw) as SavedPrayer[];
+    return Array.isArray(parsed) && parsed.length > 0 ? parsed : DEFAULT_PRAYERS;
+  } catch {
+    return DEFAULT_PRAYERS;
+  }
+}
+
+export function savePrayersList(items: SavedPrayer[]): void {
+  try {
+    localStorage.setItem(PRAYERS_KEY, JSON.stringify(items));
+  } catch {
+    // ignore
+  }
+}
+
+export function loadSpiritualNotes(): SpiritualNote[] {
+  try {
+    const raw = localStorage.getItem(NOTES_KEY);
+    if (!raw) return DEFAULT_NOTES;
+    const parsed = JSON.parse(raw) as SpiritualNote[];
+    return Array.isArray(parsed) ? parsed : DEFAULT_NOTES;
+  } catch {
+    return DEFAULT_NOTES;
+  }
+}
+
+export function saveSpiritualNotes(items: SpiritualNote[]): void {
+  try {
+    localStorage.setItem(NOTES_KEY, JSON.stringify(items));
+  } catch {
+    // ignore
+  }
 }

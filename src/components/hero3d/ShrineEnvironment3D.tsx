@@ -11,7 +11,6 @@ interface ShrineEnvironment3DProps {
   waterRippleMatRef: React.MutableRefObject<THREE.MeshBasicMaterial | null>;
 }
 
-// Reduced from 6 to 2 strategic point lights for 3x faster PBR shader performance
 const LANTERN_LIGHT_POSITIONS: [number, number, number][] = [
   [-2.8, -0.6, -1.8],
   [2.8, -0.6, -1.8],
@@ -24,9 +23,9 @@ export const ShrineEnvironment3D: React.FC<ShrineEnvironment3DProps> = ({
   waterRippleRef,
   waterRippleMatRef,
 }) => {
-  const sourceTexture = useTexture('/images/shrine-backdrop-aaa.jpg');
+  const sourceTexture = useTexture('/images/shrine-backdrop-bright.jpg');
 
-  // Clone and configure mirrored 360-degree seamless wrap around full horizon cylinder
+  // Seamless 360-degree wrap preserving natural proportions across the camera FOV
   const panoramaTexture = useMemo(() => {
     const tex = sourceTexture.clone();
     tex.wrapS = THREE.MirroredRepeatWrapping;
@@ -48,25 +47,24 @@ export const ShrineEnvironment3D: React.FC<ShrineEnvironment3DProps> = ({
     []
   );
 
-  // Subtle warm lantern flickering
   useFrame((state) => {
     const t = state.clock.getElapsedTime();
     lanternSeeds.forEach((l, idx) => {
       const light = lanternLightsRef.current[idx];
       if (light && light.userData.awakened) {
-        light.intensity = 1.65 + Math.sin(t * 4.0 + l.phase) * 0.25;
+        light.intensity = 0.95 + Math.sin(t * 3.8 + l.phase) * 0.12;
       }
     });
   });
 
   return (
     <group>
-      {/* Atmospheric Horizon Depth Fog (blends water pond cleanly into 360° panorama) */}
-      <fogExp2 attach="fog" args={['#12040a', 0.017]} />
+      {/* Subtle Golden-Hour Morning Haze blending foreground water into the horizon */}
+      <fogExp2 attach="fog" args={['#D8C8BA', 0.0045]} />
 
-      {/* ===== 360° SEAMLESS CELESTIAL SHRINE PANORAMA CYLINDER & STARRY SKY DOME ===== */}
-      <mesh position={[0, 4.2, 0]} scale={[-1, 1, 1]}>
-        <cylinderGeometry args={[28, 28, 24, 64, 1, true]} />
+      {/* ===== 360° SUNLIT ITSUKUSHIMA RED-AND-WHITE SHRINE PANORAMA ===== */}
+      <mesh position={[0, 3.8, 0]} scale={[-1, 1, 1]}>
+        <cylinderGeometry args={[28, 28, 22, 64, 1, true]} />
         <meshBasicMaterial
           ref={backdropMatRef}
           map={panoramaTexture}
@@ -78,26 +76,26 @@ export const ShrineEnvironment3D: React.FC<ShrineEnvironment3DProps> = ({
         />
       </mesh>
 
-      {/* Overhead nocturnal twilight sky cap closing the 360° zenith cleanly */}
-      <mesh position={[0, 14.5, 0]}>
+      {/* Overhead Bright Blue Zenith Sky Cap matching top of the photo */}
+      <mesh position={[0, 14.2, 0]}>
         <circleGeometry args={[30, 48]} />
-        <meshBasicMaterial color="#160612" side={THREE.BackSide} fog={false} />
+        <meshBasicMaterial color="#4A8BC7" side={THREE.BackSide} fog={false} />
       </mesh>
 
-      {/* Subtle Volumetric Moonlight Cone */}
-      <mesh position={[0, 3.2, -5.2]} rotation={[0.28, 0, 0]}>
-        <coneGeometry args={[4.5, 11, 24, 1, true]} />
+      {/* Soft Warm Golden Sunlight Cone */}
+      <mesh position={[-1.4, 3.6, -5.6]} rotation={[0.25, 0, -0.15]}>
+        <coneGeometry args={[5.0, 11.5, 24, 1, true]} />
         <meshBasicMaterial
-          color="#fde68a"
+          color="#FDE68A"
           transparent
-          opacity={0.04}
+          opacity={0.025}
           side={THREE.DoubleSide}
           blending={THREE.AdditiveBlending}
           depthWrite={false}
         />
       </mesh>
 
-      {/* ===== DYNAMIC WARM LANTERN POINT LIGHTS ===== */}
+      {/* ===== WARM LANTERN POINT LIGHTS ===== */}
       {lanternSeeds.map((item, idx) => (
         <pointLight
           key={idx}
@@ -112,28 +110,28 @@ export const ShrineEnvironment3D: React.FC<ShrineEnvironment3DProps> = ({
         />
       ))}
 
-      {/* ===== 360° FOREGROUND REFLECTIVE SHRINE WATER SURFACE ===== */}
+      {/* ===== FOREGROUND REFLECTIVE SHRINE WATER SURFACE (MATCHING GOLDEN-BLUE WATER) ===== */}
       <mesh position={[0, -1.94, 0]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
         <circleGeometry args={[30, 64]} />
         {!highQuality ? (
           <meshStandardMaterial
-            color="#0d0307"
-            roughness={0.48}
-            metalness={0.32}
+            color="#3E5468"
+            roughness={0.42}
+            metalness={0.22}
           />
         ) : (
           <MeshReflectorMaterial
             blur={[180, 60]}
             resolution={256}
             mixBlur={0.85}
-            mixStrength={34}
-            roughness={0.2}
-            depthScale={1.1}
+            mixStrength={12}
+            roughness={0.34}
+            depthScale={1.0}
             minDepthThreshold={0.4}
             maxDepthThreshold={1.4}
-            color="#10050a"
-            metalness={0.78}
-            mirror={0.55}
+            color="#364B5E"
+            metalness={0.38}
+            mirror={0.28}
           />
         )}
       </mesh>
@@ -148,7 +146,7 @@ export const ShrineEnvironment3D: React.FC<ShrineEnvironment3DProps> = ({
         <ringGeometry args={[1.2, 1.42, 48]} />
         <meshBasicMaterial
           ref={waterRippleMatRef}
-          color="#fde68a"
+          color="#F59E0B"
           transparent
           opacity={0}
           side={THREE.DoubleSide}

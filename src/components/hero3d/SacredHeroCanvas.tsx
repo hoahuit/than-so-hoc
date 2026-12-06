@@ -62,7 +62,7 @@ class WebGLErrorBoundary extends Component<
       return (
         <div
           className="absolute inset-0 bg-cover bg-center"
-          style={{ backgroundImage: 'url(/images/shrine-backdrop-aaa.jpg)' }}
+          style={{ backgroundImage: 'url(/images/shrine-backdrop-bright.jpg)' }}
         />
       );
     }
@@ -518,21 +518,21 @@ const CinematicSceneDirector: React.FC<DirectorProps> = ({
 
   return (
     <group ref={sceneParallaxRef}>
-      <ambientLight intensity={0.42} color="#fff1dc" />
+      <ambientLight intensity={0.48} color="#fff7ed" />
       <directionalLight
-        position={[4, 7, 5]}
-        intensity={1.55}
-        color="#fde68a"
+        position={[4, 8, 5]}
+        intensity={1.15}
+        color="#ffefd6"
         castShadow={!isMobile}
         shadow-mapSize-width={1024}
         shadow-mapSize-height={1024}
       />
-      <directionalLight position={[-5, 4, -8]} intensity={1.15} color="#fbcfe8" />
+      <directionalLight position={[-5, 5, -6]} intensity={0.55} color="#dbeafe" />
       <pointLight
         ref={burstLightRef}
         position={[0.45, -0.45, 0.45]}
         color="#fde68a"
-        intensity={2.6}
+        intensity={1.35}
         distance={10}
       />
 
@@ -635,34 +635,34 @@ export const SacredHeroCanvas: React.FC<SacredHeroCanvasProps> = ({
             antialias: tier !== 'low',
             powerPreference: 'high-performance',
             toneMapping: THREE.ACESFilmicToneMapping,
-            toneMappingExposure: 1.05,
+            toneMappingExposure: 0.88,
           }}
           onCreated={() => {
             onSceneReady?.();
           }}
         >
-          <color attach="background" args={['#0d0307']} />
+          <color attach="background" args={['#E7D9C9']} />
 
           <Environment resolution={64}>
             <group rotation={[-Math.PI / 3, 0, 0]}>
               <Lightformer
                 form="ring"
-                intensity={2.2}
-                color="#fde7b0"
+                intensity={1.1}
+                color="#fffbeb"
                 scale={12}
                 position={[0, 6, -6]}
               />
               <Lightformer
                 form="rect"
-                intensity={1.6}
-                color="#f59e0b"
+                intensity={0.85}
+                color="#fde68a"
                 scale={[8, 3, 1]}
                 position={[-6, 2, 3]}
               />
               <Lightformer
                 form="rect"
-                intensity={1.3}
-                color="#881337"
+                intensity={0.75}
+                color="#fecdd3"
                 scale={[8, 4, 1]}
                 position={[6, -2, 3]}
               />
@@ -692,9 +692,9 @@ export const SacredHeroCanvas: React.FC<SacredHeroCanvasProps> = ({
             <EffectComposer multisampling={0}>
               <Bloom
                 mipmapBlur
-                luminanceThreshold={0.95}
-                luminanceSmoothing={0.25}
-                intensity={0.75}
+                luminanceThreshold={1.35}
+                luminanceSmoothing={0.3}
+                intensity={0.28}
               />
             </EffectComposer>
           )}

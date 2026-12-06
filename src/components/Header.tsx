@@ -103,7 +103,7 @@ export const Header: React.FC<HeaderProps> = ({
     <header
       className={`fixed inset-x-0 top-0 z-40 w-full transition-all duration-300 ${isScrolled
         ? 'bg-[#8b2a18]/95 py-3 shadow-[0_8px_24px_rgba(87,22,10,0.35)] backdrop-blur-md border-b border-[#cba135]/30 text-white'
-        : 'bg-gradient-to-b from-black/60 to-transparent py-4 sm:py-5 border-b border-transparent text-white'
+        : 'bg-gradient-to-b from-[#4a120a]/65 via-[#4a120a]/25 to-transparent py-4 sm:py-5 border-b border-transparent text-white'
         }`}
     >
       <div className="flex w-full items-center justify-between gap-6 px-4 sm:px-8 lg:px-12 xl:px-16">
