@@ -131,7 +131,7 @@ export const Header: React.FC<HeaderProps> = ({
 
           <div className="leading-none">
             <span className="mt-1 block font-jp text-[10px] tracking-[0.35em] text-brass-200/90 drop-shadow-[0_1px_2px_rgba(0,0,0,0.5)]">
-              神の数 · OMIKUJI
+              Gieo quẻ cầu may Omikuji
             </span>
           </div>
         </button>

@@ -203,7 +203,7 @@ export const HeroOmikujiSection: React.FC<HeroOmikujiSectionProps> = ({
       <div className="pointer-events-none relative z-20 flex h-full w-full flex-col items-center justify-end px-4 pb-28 sm:pb-28 md:flex-row md:items-end md:justify-between md:px-12 md:pb-12 lg:px-16">
         <div className="space-y-2.5 text-center md:text-left">
           <h1 className="font-serif text-3xl font-black tracking-tight leading-none text-transparent bg-clip-text bg-gradient-to-r from-[#fff8e7] via-[#fde7b0] to-[#d4af37] drop-shadow-[0_4px_22px_rgba(0,0,0,0.95)] sm:text-5xl lg:text-6xl">
-            Linh Xăm Khai Vận
+            Gieo quẻ cầu may Omikuji
           </h1>
 
           {sceneReady && !isIntroComplete && dialogueText ? (
